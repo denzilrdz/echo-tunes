@@ -12,7 +12,7 @@ from echo_tunes.alexa.skill import Skill
 from echo_tunes.dashboard import DashboardDeps, create_dashboard
 from echo_tunes.history import History
 from echo_tunes.music import browse
-from echo_tunes.music.catalog import YTMusicCatalog
+from echo_tunes.music.catalog import Track, YTMusicCatalog
 from echo_tunes.music.youtube import YouTubeSearch
 
 from .conftest import DEVICE, directives, event, intent, song
@@ -366,14 +366,135 @@ async def test_adding_to_a_full_queue_reports_what_fit(skill: Skill) -> None:
     assert r["placed"] == fit < 60 and "full" in r["note"]
 
 
+def picked(video_id: str = "vid00000077", title: str = "Picked") -> Track:
+    return Track(video_id, title, "Someone", 180)
+
+
+async def test_pick_on_a_cleared_echo_then_continue_plays_it_with_radio(skill: Skill) -> None:
+    first = await start(skill)
+    await skill.handle(intent("ClearQueueIntent"))
+    await skill.handle(event("AudioPlayer.PlaybackStopped", first, offsetInMilliseconds=3_000))
+    r = await skill.dashboard_queue(DEVICE, [picked()], "next", "Search")
+    assert r["ready"] and "continue" in r["note"]
+    await skill.wait_background()  # radio based on the pick
+    assert skill.catalog.radios[-1] == "vid00000077"  # type: ignore[attr-defined]
+    state = skill.store.get(DEVICE)
+    assert state.tracks[0].title == "Picked" and len(state.tracks) > 1
+    # "Alexa, ask my tunes to continue"
+    [play] = directives(await skill.handle(intent("AMAZON.ResumeIntent")))
+    assert play["playBehavior"] == "REPLACE_ALL" and title(play) == "Picked"
+    assert play["audioItem"]["stream"]["offsetInMilliseconds"] == 0
+    await skill.handle(event("AudioPlayer.PlaybackStarted", tok(play)))
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", tok(play))))
+    assert enq["playBehavior"] == "ENQUEUE" and title(enq) == state.tracks[1].title
+
+
 async def test_queue_on_an_echo_that_has_nothing_to_play(skill: Skill) -> None:
+    """An Echo with an empty queue (never played, or cleared) takes a pick from the web."""
     from echo_tunes.player.state import PlayerState
 
     skill.store.put(DEVICE, PlayerState())
     r = client(skill).post(
         "/api/play/echo", json={"device": SHORT, "mode": "now", "tracks": [TRACK]}
     )
-    assert r.status_code == 409 and "by voice first" in r.text
+    assert r.status_code == 200 and r.json()["ready"]
+    assert skill.store.get(DEVICE).tracks[0].title == "Picked"
+
+
+async def test_play_now_on_an_echo_paused_for_hours_starts_a_new_queue(skill: Skill) -> None:
+    first = await start(skill)
+    await skill.handle(intent("AMAZON.PauseIntent"))
+    await skill.handle(event("AudioPlayer.PlaybackStopped", first, offsetInMilliseconds=9_000))
+    state = skill.store.get(DEVICE)
+    state.since -= 7 * 3600
+    skill.store.put(DEVICE, state)
+    r = await skill.dashboard_queue(DEVICE, [picked()], "now", "Search")
+    assert r["ready"]
+    assert skill.store.get(DEVICE).tracks[0].title == "Picked"
+    [play] = directives(await skill.handle(intent("AMAZON.ResumeIntent")))
+    assert title(play) == "Picked"
+
+
+async def test_play_with_radio_replaces_up_next_and_jumps_to_the_pick(skill: Skill) -> None:
+    first = await start(skill)
+    [old_next] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    r = await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+    assert r["undo"]
+    await skill.wait_background()
+    state = skill.store.get(DEVICE)
+    assert state.current is not None and state.current.title == "Song 1"
+    assert state.tracks[state.index + 1].title == "Picked"
+    assert title(old_next) not in [t.title for t in state.tracks]  # old up next is gone
+    assert skill.catalog.radios[-1] == "vid00000077"  # type: ignore[attr-defined]
+    # The Echo starts the song it had lined up; the reply switches to the pick.
+    [play] = directives(await skill.handle(event("AudioPlayer.PlaybackStarted", tok(old_next))))
+    assert play["playBehavior"] == "REPLACE_ALL" and title(play) == "Picked"
+    await skill.handle(event("AudioPlayer.PlaybackStarted", tok(play)))
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", tok(play))))
+    state = skill.store.get(DEVICE)
+    assert title(enq) == state.tracks[state.index + 1].title != title(old_next)
+
+
+async def test_play_with_radio_before_anything_is_lined_up(skill: Skill) -> None:
+    first = await start(skill)
+    await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    assert enq["playBehavior"] == "ENQUEUE" and title(enq) == "Picked"
+    started = await skill.handle(event("AudioPlayer.PlaybackStarted", tok(enq)))
+    assert not directives(started) and not skill.store.get(DEVICE).pending
+
+
+async def test_undo_play_with_radio_puts_up_next_back(skill: Skill) -> None:
+    c = client(skill)
+    first = await start(skill)
+    before = [t.video_id for t in skill.store.get(DEVICE).tracks]
+    await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+    await skill.wait_background()
+    r = c.post("/api/play/undo", json={"device": SHORT})
+    assert r.status_code == 200
+    state = skill.store.get(DEVICE)
+    assert [t.video_id for t in state.tracks] == before and not state.pending
+    assert c.post("/api/play/undo", json={"device": SHORT}).status_code == 409
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    assert enq["audioItem"]["stream"]["token"].split(":")[2] == before[1]
+
+
+async def test_undo_after_the_echo_lined_up_the_pick_keeps_it_next(skill: Skill) -> None:
+    first = await start(skill)
+    before = [t.video_id for t in skill.store.get(DEVICE).tracks]
+    await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    assert title(enq) == "Picked"
+    await skill.dashboard_undo(DEVICE)
+    after = [t.video_id for t in skill.store.get(DEVICE).tracks]
+    assert after == [before[0], "vid00000077", *before[1:]]
+    started = await skill.handle(event("AudioPlayer.PlaybackStarted", tok(enq)))
+    assert not directives(started)
+
+
+async def test_play_with_radio_and_the_endpoint(skill: Skill) -> None:
+    c = client(skill)
+    await start(skill)
+    playing = skill.store.get(DEVICE).current
+    assert playing is not None
+    same = {**TRACK, "video_id": playing.video_id, "title": playing.title}
+    r = c.post("/api/play/echo", json={"device": SHORT, "mode": "radio", "tracks": [same]})
+    assert r.status_code == 422 and "already playing" in r.text
+    bad = c.post("/api/play/echo", json={"device": SHORT, "mode": "shuffle", "tracks": [TRACK]})
+    assert bad.status_code == 422
+
+
+async def test_clear_from_the_web(skill: Skill) -> None:
+    c = client(skill)
+    first = await start(skill)
+    r = c.post("/api/play/clear", json={"device": SHORT})
+    assert r.status_code == 200 and "finishes the song" in r.json()["note"]
+    assert skill.store.get(DEVICE).current is None
+    # The Echo finishes what it has; nothing more is queued.
+    assert not directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    again = c.post("/api/play/clear", json={"device": SHORT}).json()
+    assert again["note"] == "Cleared."
+    assert c.post("/api/play/clear", json={"device": "nope"}).status_code == 404
 
 
 @pytest.mark.parametrize(

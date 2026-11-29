@@ -152,6 +152,21 @@
           ]
         },
         {
+          "name": "ClearQueueIntent",
+          "slots": [],
+          "samples": [
+            "clear",
+            "clear the queue",
+            "clear my queue",
+            "clear the playlist",
+            "clear everything",
+            "stop and clear",
+            "stop and clear the queue",
+            "empty the queue",
+            "stop everything"
+          ]
+        },
+        {
           "name": "AMAZON.CancelIntent",
           "samples": []
         },
@@ -177,7 +192,11 @@
         },
         {
           "name": "AMAZON.ResumeIntent",
-          "samples": []
+          "samples": [
+            "continue playing",
+            "keep playing",
+            "carry on playing"
+          ]
         },
         {
           "name": "AMAZON.NextIntent",

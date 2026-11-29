@@ -131,6 +131,23 @@ INTENTS = [
             "what am i listening to",
         ],
     },
+    {
+        # A bare "Alexa, stop" reaches the skill as a pause (Alexa's rule for audio skills), so
+        # wiping what an Echo plays needs its own words: "Alexa, ask my tunes to clear".
+        "name": "ClearQueueIntent",
+        "slots": [],
+        "samples": [
+            "clear",
+            "clear the queue",
+            "clear my queue",
+            "clear the playlist",
+            "clear everything",
+            "stop and clear",
+            "stop and clear the queue",
+            "empty the queue",
+            "stop everything",
+        ],
+    },
 ]
 
 BUILT_INS = [
@@ -260,12 +277,19 @@ EXAMPLES = [
 ]
 
 
+# Extra words for built-in intents (Alexa keeps its own samples too).
+BUILT_IN_SAMPLES = {
+    "AMAZON.ResumeIntent": ["continue playing", "keep playing", "carry on playing"],
+}
+
+
 def model() -> dict:  # type: ignore[type-arg]
     return {
         "interactionModel": {
             "languageModel": {
                 "invocationName": INVOCATION,
-                "intents": INTENTS + [{"name": n, "samples": []} for n in BUILT_INS],
+                "intents": INTENTS
+                + [{"name": n, "samples": BUILT_IN_SAMPLES.get(n, [])} for n in BUILT_INS],
                 "types": TYPES,
             }
         }

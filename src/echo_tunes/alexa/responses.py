@@ -70,5 +70,10 @@ def stop() -> dict[str, Any]:
     return {"type": "AudioPlayer.Stop"}
 
 
+def clear_all() -> dict[str, Any]:
+    """Stop the playing song and empty the Echo's own queue."""
+    return {"type": "AudioPlayer.ClearQueue", "clearBehavior": "CLEAR_ALL"}
+
+
 def clear_enqueued() -> dict[str, Any]:
     return {"type": "AudioPlayer.ClearQueue", "clearBehavior": "CLEAR_ENQUEUED"}

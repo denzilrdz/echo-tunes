@@ -22,7 +22,7 @@ class PlayerState:
     failures: int = 0  # songs that failed to play in a row
     # For the dashboard and history: where the queue came from and what the Echo is doing.
     source: str = ""  # e.g. 'Asked for "mercedes by clayjars"', 'Playlist: Road Trip'
-    source_kind: str = ""  # ask | radio | library
+    source_kind: str = ""  # ask | radio | library | web
     playing: bool = False
     position_ms: int = 0  # playback position at `since`
     since: float = 0.0  # wall-clock time of the last start/stop event
@@ -93,6 +93,46 @@ class PlayerState:
             self.unshuffled = [t.video_id for t in self.tracks]
             # A new playlist starts on a random song too, not always its first.
             random.shuffle(self.tracks)
+
+    def clear(self) -> None:
+        """Forget the queue ("ask my tunes to clear"); shuffle and loop stay as they were.
+
+        ``rev`` moves on, so events for the songs that were playing are ignored."""
+        self.tracks = []
+        self.index = 0
+        self.offset_ms = 0
+        self.finished = False
+        self.rev += 1
+        self.pending = ""
+        self.enqueued = ""
+        self.unshuffled = []
+        self.source = ""
+        self.source_kind = ""
+        self.playing = False
+        self.position_ms = 0
+
+    def replace_upcoming(self, tracks: list[Track], max_len: int) -> list[Track]:
+        """Swap every song after the current one for ``tracks``; returns the songs removed.
+
+        The current song keeps playing and its token stays valid (``rev`` doesn't change).
+        """
+        cur = self.current
+        if cur is None:
+            self.replace(tracks, max_len)
+            return []
+        removed = self.tracks[self.index + 1 :]
+        keep = self.tracks[: self.index + 1]
+        seen = {t.video_id for t in keep}
+        new = [t for t in dict((t.video_id, t) for t in tracks).values() if t.video_id not in seen]
+        new = new[: max(max_len - 1, 0)]
+        overflow = len(keep) + len(new) - max_len
+        if overflow > 0:
+            keep = keep[overflow:]  # drop played songs; the current one is keep's last
+        self.tracks = keep + new
+        self.index = len(keep) - 1
+        if self.shuffle:
+            self.unshuffled = [t.video_id for t in self.tracks]
+        return removed
 
     def _upcoming_from(self) -> int:
         """Where songs that haven't been lined up yet start: after the current song, or after

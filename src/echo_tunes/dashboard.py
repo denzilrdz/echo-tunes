@@ -553,7 +553,7 @@ class _TrackIn(BaseModel):
 
 class _QueueIn(BaseModel):
     device: str = PydField(min_length=1, max_length=64)
-    mode: Literal["now", "next", "queue"]
+    mode: Literal["now", "next", "queue", "radio"]
     source: str = PydField(default="Dashboard", max_length=120)
     tracks: list[_TrackIn] = PydField(min_length=1, max_length=MAX_TRACKS)
 
@@ -695,6 +695,33 @@ def _player_routes(app: FastAPI, deps: DashboardDeps) -> None:
             return result
         except LookupError as exc:
             raise HTTPException(409, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/api/play/undo")
+    async def undo(body: _DeviceIn, request: Request) -> dict[str, str]:
+        """Put back what was up next before "Play + radio"."""
+        action(request)
+        try:
+            return {"note": await need(deps.skill).dashboard_undo(full_device(body.device))}
+        except LookupError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/api/play/clear")
+    async def clear(body: _DeviceIn, request: Request) -> dict[str, str]:
+        """Clear an Echo's now playing and queue (like "Alexa, ask my tunes to clear")."""
+        action(request)
+        held = await need(deps.skill).dashboard_clear(full_device(body.device))
+        if not held:
+            return {"note": "Cleared."}
+        if deps.experimental_skip and deps.cut_stream is not None:
+            cut = sum(deps.cut_stream(v) for v in held)
+            if cut:
+                return {"note": "Cleared. The Echo stops in a moment."}
+        return {
+            "note": "Cleared. The Echo finishes the song it has, then stops; "
+            "say “Alexa, stop” to stop it now."
+        }
 
     @app.post("/api/play/skip")
     async def skip(body: _DeviceIn, request: Request) -> dict[str, Any]:
