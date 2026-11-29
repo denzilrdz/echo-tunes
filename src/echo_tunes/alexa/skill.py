@@ -585,7 +585,9 @@ class Skill:
             raise ValueError("That song is already playing.")
         old_pending = state.pending
         removed = state.replace_upcoming(picks, self.cfg.max_queue)
-        self._undo.set(device, _Undo(removed, picks[0].video_id, old_pending, state.rev))
+        self._undo.set(
+            device, _Undo(removed, picks[0].video_id, old_pending, state.rev, state.source)
+        )
         state.pending = picks[0].video_id
         state.source = source
         self.store.put(device, state)
@@ -618,6 +620,7 @@ class Skill:
             state.replace_upcoming(head + saved.upcoming, self.cfg.max_queue)
             back = saved.pending and state.position_of(saved.pending) is not None
             state.pending = saved.pending if back else ""
+            state.source = saved.source  # "Playing from" goes back too
             self.store.put(device, state)
             self._warm_next(state)
             return "Put back what was up next."
@@ -743,6 +746,7 @@ class _Undo:
     pick: str  # the song "Play + radio" put next
     pending: str  # the earlier pick it replaced, if any
     rev: int  # the queue it applies to: a newer queue can't be undone into
+    source: str  # where the queue came from before ("Asked for ...")
 
 
 def _answering(envelope: dict[str, Any]) -> bool:

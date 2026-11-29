@@ -460,6 +460,8 @@ async def test_undo_play_with_radio_puts_up_next_back(skill: Skill) -> None:
     assert r.status_code == 200
     state = skill.store.get(DEVICE)
     assert [t.video_id for t in state.tracks] == before and not state.pending
+    # rc.2 on a real server: the songs came back but "Playing from" still named the pick.
+    assert state.source == 'Asked for "x"'
     assert c.post("/api/play/undo", json={"device": SHORT}).status_code == 409
     [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
     assert enq["audioItem"]["stream"]["token"].split(":")[2] == before[1]
