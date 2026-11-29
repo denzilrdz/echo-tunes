@@ -1,4 +1,4 @@
-import { ChevronDown, Info, ListMusic, Mic, Speaker, Star } from "lucide-react";
+import { ChevronDown, CircleStop, Info, ListMusic, Mic, Speaker, Star } from "lucide-react";
 import { useState } from "react";
 import { trackArt } from "@/lib/art";
 import { cn } from "@/lib/cn";
@@ -19,6 +19,7 @@ import { Progress } from "./progress";
 import { UpNext } from "./up-next";
 
 const VOICE = "“Alexa, ask my tunes to play …”";
+export const CONTINUE = "“Alexa, ask my tunes to continue”";
 
 /** The full-screen Now Playing view: artwork-coloured, with honest Echo controls. */
 export function NowPlayingSheet() {
@@ -27,7 +28,9 @@ export function NowPlayingSheet() {
   const s = useShowing();
   const seek = usePlayer((st) => st.seek);
   const skip = usePlayer((st) => st.info.experimental_skip);
+  const actions = usePlayer((st) => st.info.actions);
   const setTarget = usePlayer((st) => st.setTarget);
+  const clearEcho = usePlayer((st) => st.clearEcho);
   const [queue, setQueue] = useState(false);
   const art = s.track ? trackArt(s.track, 720) : null;
   const colour = useArtColour(s.track ? trackArt(s.track, 120) : null);
@@ -129,16 +132,18 @@ export function NowPlayingSheet() {
               <p className="mt-4 flex items-start justify-center gap-2 text-center text-[13px] text-fg-muted">
                 <Mic className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
-                  Say “Alexa, pause” or “Alexa, previous”. Songs you pick play after this one
-                  {skip ? "; skip now is in beta." : "."}
+                  {s.playing
+                    ? `Say “Alexa, pause” or “Alexa, previous”. Songs you pick play after this one${skip ? "; skip now is in beta." : "."}`
+                    : `To play, say ${CONTINUE}.`}{" "}
+                  To stop and clear, say “Alexa, ask my tunes to clear”.
                 </span>
               </p>
             )}
             {s.onEcho && s.idle && (
               <div className="mt-4 rounded-[14px] bg-fg/6 p-4 text-[14px]">
                 <p>
-                  <b>{s.where}</b> isn't playing echo-tunes. Start it once by voice: {VOICE}. A web
-                  page can't wake an idle Echo.
+                  <b>{s.where}</b> is idle. Pick a song here, then say {CONTINUE}. Or start
+                  something by voice: {VOICE}.
                 </p>
                 <Button
                   size="sm"
@@ -157,6 +162,17 @@ export function NowPlayingSheet() {
               <Button variant="ghost" size="sm" onClick={() => open("devices")}>
                 <Speaker /> Devices
               </Button>
+              {s.onEcho && s.track && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!actions}
+                  title="Forget what's playing and up next on this Echo"
+                  onClick={() => void clearEcho()}
+                >
+                  <CircleStop /> Clear
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -321,8 +337,8 @@ export function DeviceSheet() {
         )}
         {idle && (
           <div className="mx-1 mt-3 rounded-[14px] bg-surface-2 p-4 text-[14px]">
-            <b>{current?.name}</b> is idle. Start it once by voice: {VOICE}. Then you can queue
-            songs on it from here.
+            <b>{current?.name}</b> is idle. Pick a song, then say {CONTINUE}. If it has never played
+            echo-tunes, start it once by voice: {VOICE}.
           </div>
         )}
       </div>

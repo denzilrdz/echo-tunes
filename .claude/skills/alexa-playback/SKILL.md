@@ -49,6 +49,13 @@ echo-tunes is a custom skill with the AudioPlayer interface. Amazon reference:
 every locale from one definition. Synonyms (e.g. "second mix" → `mix 2`) reach the skill as
 entity resolutions: read them with `_slot(intent, name, resolved=True)`.
 
+**Stop vs pause:** while an AudioPlayer skill's music plays (or it played last), Alexa sends a
+bare "Alexa, stop" / "cancel" as `AMAZON.PauseIntent`, so it only pauses. `StopIntent` (as a
+fresh command, not an answer to our question: `session.new` false) and `ClearQueueIntent` ("ask
+my tunes to clear") send `ClearQueue CLEAR_ALL` and `PlayerState.clear()`. `CancelIntent` only
+pauses ("cancel" often means never mind; some hosts may send it bare)
+(rev moves on, so the Stopped event for the old song is ignored).
+
 `PlayYouTubeIntent` ("play ... on YouTube") searches all of YouTube (`catalog.search_video`)
 instead of YouTube Music. Alexa often sends "X on YouTube" to plain `PlayIntent` instead, so
 `_youtube_query` strips a trailing "on/from/off YouTube" and switches the search too. After
@@ -80,3 +87,13 @@ next/previous/start over/resume) clears `pending`, so an old pick never hijacks 
 command; resume plays a pick made while paused; a pick that fails is skipped, not retried. "Skip now" (experimental) cuts the playing
 song's open streams (`StreamSlots.cut`) and refuses new ones for 30 s, so the Echo reports
 `PlaybackFailed` and the reply plays the pending song.
+
+*Play next + radio* (`mode="radio"`) is *Play* plus `PlayerState.replace_upcoming`: everything
+after the current song becomes the pick, then radio (`_fill_radio(seed_last=True)`, which skips
+if another pick came after it). The removed songs go into `Skill._undo` (a `BoundedTTLCache`)
+for `dashboard_undo`; if the Echo had already lined up the pick, undo keeps it next.
+With shuffle on, the radio fill keeps the pick next (`extend(keep_through=...)`). Undo records
+the queue's `rev` and is refused once a new queue was started.
+An idle Echo (no current song, or no event for `IDLE_AFTER`: paused long ago, or unplugged with
+a stale `playing`) gets a new queue (`_ready`) for a pick in any mode; "ask my tunes to continue" (`ResumeIntent`)
+plays it from the start, since its token is from an older `rev`.

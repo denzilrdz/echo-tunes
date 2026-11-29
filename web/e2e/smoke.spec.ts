@@ -56,7 +56,7 @@ test("every page of the demo renders under the CSP, without sideways scrolling",
   expect(problems).toEqual([]);
 });
 
-test("first run: pick a favourite Echo, queue a song on it, play here instead", async ({
+test("first run: pick a favourite Echo, queue a song on it, radio with undo, idle Echo", async ({
   page,
 }) => {
   const problems = await watch(page);
@@ -74,7 +74,16 @@ test("first run: pick a favourite Echo, queue a song on it, play here instead", 
   await page.getByRole("menuitem", { name: "Play next on Living room" }).click();
   await expect(page.getByRole("status")).toContainText("queued on Living room");
 
-  // An idle Echo can't be started from a web page: say so, and offer this browser instead.
+  // The radio button on a song row replaces what's up next, with an undo.
+  await page
+    .getByRole("button", { name: /next, then radio based on it/ })
+    .first()
+    .click();
+  await expect(page.getByRole("status")).toContainText("then radio based on it");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status")).toContainText("Put back what was up next");
+
+  // An idle Echo gets the pick ready, and the toast says how to start it.
   await page.reload();
   await page
     .getByRole("button", { name: /Choose (a device|where music plays)/ })
@@ -89,8 +98,7 @@ test("first run: pick a favourite Echo, queue a song on it, play here instead", 
     .first()
     .click();
   await page.getByRole("menuitem", { name: /^Play next on Bedroom/ }).click();
-  await page.getByRole("button", { name: "Play here instead" }).click();
-  await expect(page.getByRole("button", { name: /^(Pause|Play)$/ }).first()).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Alexa, ask my tunes to continue");
   expect(problems).toEqual([]);
 });
 

@@ -8,6 +8,9 @@ from typing import Any
 
 from echo_tunes.music.catalog import Track
 
+# An Echo not heard from this long is idle: the web shows it so, and a pick starts a new queue.
+IDLE_AFTER = 6 * 3600
+
 
 @dataclass(slots=True)
 class PlayerState:
@@ -22,7 +25,7 @@ class PlayerState:
     failures: int = 0  # songs that failed to play in a row
     # For the dashboard and history: where the queue came from and what the Echo is doing.
     source: str = ""  # e.g. 'Asked for "mercedes by clayjars"', 'Playlist: Road Trip'
-    source_kind: str = ""  # ask | radio | library
+    source_kind: str = ""  # ask | radio | library | web
     playing: bool = False
     position_ms: int = 0  # playback position at `since`
     since: float = 0.0  # wall-clock time of the last start/stop event
@@ -36,6 +39,17 @@ class PlayerState:
     # with ENQUEUE, or sent REPLACE_ENQUEUED); "" when it has nothing queued. "Play next" goes
     # after it, and a mode change only swaps it when there is one.
     enqueued: str = ""
+
+    def idle(self, updated: float | None, now: float) -> bool:
+        """Nothing to play, or no request from the Echo for IDLE_AFTER (``updated`` is the
+        store's last write for it), unless the current song could still be playing (a very
+        long video sends no events while it plays)."""
+        cur = self.current
+        if cur is None or updated is None:
+            return True
+        if now - updated <= IDLE_AFTER:
+            return False
+        return not (self.playing and cur.duration and now - self.since < cur.duration)
 
     def source_of(self, index: int) -> str:
         """Why this song is playing, for the history."""
@@ -94,14 +108,58 @@ class PlayerState:
             # A new playlist starts on a random song too, not always its first.
             random.shuffle(self.tracks)
 
+    def clear(self) -> None:
+        """Forget the queue ("ask my tunes to clear"); shuffle and loop stay as they were.
+
+        ``rev`` moves on, so events for the songs that were playing are ignored."""
+        self.tracks = []
+        self.index = 0
+        self.offset_ms = 0
+        self.finished = False
+        self.rev += 1
+        self.pending = ""
+        self.enqueued = ""
+        self.unshuffled = []
+        self.source = ""
+        self.source_kind = ""
+        self.playing = False
+        self.position_ms = 0
+
+    def replace_upcoming(self, tracks: list[Track], max_len: int) -> list[Track]:
+        """Swap every song after the current one for ``tracks``; returns the songs removed.
+
+        The current song keeps playing and its token stays valid (``rev`` doesn't change).
+        """
+        cur = self.current
+        if cur is None:
+            self.replace(tracks, max_len)
+            return []
+        removed = self.tracks[self.index + 1 :]
+        keep = self.tracks[: self.index + 1]
+        seen = {t.video_id for t in keep}
+        new = [t for t in dict((t.video_id, t) for t in tracks).values() if t.video_id not in seen]
+        new = new[: max(max_len - 1, 0)]
+        overflow = len(keep) + len(new) - max_len
+        if overflow > 0:
+            keep = keep[overflow:]  # drop played songs; the current one is keep's last
+        self.tracks = keep + new
+        self.index = len(keep) - 1
+        if self.shuffle:
+            self.unshuffled = [t.video_id for t in self.tracks]
+        return removed
+
     def _upcoming_from(self) -> int:
         """Where songs that haven't been lined up yet start: after the current song, or after
         the one the Echo has already queued (it plays that next whatever we do)."""
         j = self.position_of(self.enqueued) if self.enqueued else None
         return j + 1 if j is not None and j > self.index else self.index + 1
 
-    def extend(self, tracks: list[Track], max_len: int) -> int:
-        """Append unseen tracks; drop played ones from the front if over max_len."""
+    def extend(self, tracks: list[Track], max_len: int, *, keep_through: str = "") -> int:
+        """Append unseen tracks; drop played ones from the front if over max_len.
+
+        With shuffle on, new songs are mixed into what's still to come, but never before
+        ``keep_through`` (a song picked to play next) or anything ahead of it.
+        """
         known = {t.video_id for t in self.tracks}
         added: list[Track] = []
         for t in tracks:
@@ -111,6 +169,9 @@ class PlayerState:
         if self.shuffle and added:
             # Shuffle on: new songs (e.g. radio) are mixed into what's still to come.
             start = self._upcoming_from()
+            pinned = self.position_of(keep_through) if keep_through else None
+            if pinned is not None:
+                start = max(start, pinned + 1)
             rest = self.tracks[start:] + added
             random.shuffle(rest)
             self.tracks[start:] = rest

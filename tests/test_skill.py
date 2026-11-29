@@ -507,3 +507,58 @@ async def test_youtube_not_found_and_unreachable(skill: Skill) -> None:
     resp = await skill.handle(intent("PlayYouTubeIntent", "anything"))
     assert "couldn't reach YouTube." in resp["response"]["outputSpeech"]["ssml"]
     assert not directives(resp)
+
+
+async def test_ask_my_tunes_to_stop_clears_the_echo(skill: Skill) -> None:
+    resp = await start(skill)
+    token = directives(resp)[0]["audioItem"]["stream"]["token"]
+    await skill.handle(event("AudioPlayer.PlaybackStarted", token))
+    await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", token))
+    for name in ("AMAZON.StopIntent", "ClearQueueIntent"):
+        resp = await skill.handle(intent(name))
+        [clear] = directives(resp)
+        assert clear == {"type": "AudioPlayer.ClearQueue", "clearBehavior": "CLEAR_ALL"}, name
+        assert not skill.store.get(DEVICE).tracks, name
+    # The Echo reports the stop for the old song: it stays cleared.
+    resp = await skill.handle(
+        event("AudioPlayer.PlaybackStopped", token, offsetInMilliseconds=5_000)
+    )
+    assert not directives(resp)
+    state = skill.store.get(DEVICE)
+    assert state.current is None and not state.playing
+    said = await skill.handle(intent("WhatsPlayingIntent"))
+    assert "Nothing is playing" in said["response"]["outputSpeech"]["ssml"]
+    resp = await skill.handle(intent("AMAZON.ResumeIntent"))
+    assert not directives(resp) and "nothing to resume" in resp["response"]["outputSpeech"]["ssml"]
+
+
+async def test_bare_stop_is_a_pause_and_keeps_the_queue(skill: Skill) -> None:
+    """Alexa sends a bare "Alexa, stop" during music as PauseIntent: resume must still work."""
+    resp = await start(skill)
+    token = directives(resp)[0]["audioItem"]["stream"]["token"]
+    await skill.handle(event("AudioPlayer.PlaybackStarted", token))
+    [stop] = directives(await skill.handle(intent("AMAZON.PauseIntent")))
+    assert stop["type"] == "AudioPlayer.Stop"
+    assert len(skill.store.get(DEVICE).tracks) == 10
+
+
+async def test_stop_in_reply_to_a_question_keeps_the_queue(skill: Skill) -> None:
+    """ "Alexa, open my tunes" -> "What would you like to play?" -> "stop" means never mind."""
+    await start(skill)
+    await skill.handle(envelope({"type": "LaunchRequest"}))
+    answer = intent("AMAZON.StopIntent")
+    answer["session"] = {"new": False}
+    resp = await skill.handle(answer)
+    assert not directives(resp)
+    assert len(skill.store.get(DEVICE).tracks) == 10
+
+
+async def test_cancel_only_pauses(skill: Skill) -> None:
+    """Review: a bare "Alexa, cancel" reaching the skill as CancelIntent must not wipe the queue
+    ("cancel" often means never mind); only "stop" and "clear" do."""
+    resp = await start(skill)
+    token = directives(resp)[0]["audioItem"]["stream"]["token"]
+    await skill.handle(event("AudioPlayer.PlaybackStarted", token))
+    [stop] = directives(await skill.handle(intent("AMAZON.CancelIntent")))
+    assert stop["type"] == "AudioPlayer.Stop"
+    assert len(skill.store.get(DEVICE).tracks) == 10

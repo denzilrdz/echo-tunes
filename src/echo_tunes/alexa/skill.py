@@ -12,6 +12,7 @@ from typing import Any
 
 from echo_tunes import tokens
 from echo_tunes.alexa import responses as r
+from echo_tunes.cache import BoundedTTLCache
 from echo_tunes.history import History
 from echo_tunes.metrics import METRICS
 from echo_tunes.music.catalog import Catalog, Collection, NotSignedIn, SignInRejected, Track
@@ -24,13 +25,17 @@ log = logging.getLogger(__name__)
 MAX_FAILURES_IN_A_ROW = 3
 # Alexa waits ~8 s for an answer; a playlist or mix takes up to two YouTube Music calls.
 COLLECTION_BUDGET = 7.0
+UNDO_SECONDS = 15 * 60  # how long "Undo" after "Play + radio" keeps the old queue
+UNDO_DEVICES = 32  # Echos whose old queue is kept for undo at once
 
 HELP = (
     "You can say: play, followed by a song or artist. Or: play radio for, followed by a song. "
     "To search all of YouTube, add: on YouTube. "
     "If you've signed in, say: play my liked songs, play my supermix, "
     "or play my playlist, followed by its name. "
-    "While music plays, say next, previous, pause, shuffle, or ask what's playing."
+    "While music plays, say next, previous, pause, shuffle, or ask what's playing. "
+    "To stop and clear the queue, say: ask my tunes to clear. "
+    "After picking a song on the web player, say: ask my tunes to continue."
 )
 SIGN_IN_REJECTED = (
     "YouTube Music isn't accepting your sign-in right now, so your own music isn't available. "
@@ -68,6 +73,8 @@ class Skill:
         # as soon as nothing is waiting on it, so this never grows.
         self._locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
         self._background: set[asyncio.Task[None]] = set()
+        # "Undo" after "Play + radio" on the web: the songs that were up next, per Echo.
+        self._undo: BoundedTTLCache[str, _Undo] = BoundedTTLCache(UNDO_DEVICES, UNDO_SECONDS)
 
     # --- entry point ------------------------------------------------------------------------
     async def handle(self, envelope: dict[str, Any]) -> r.Response:
@@ -142,8 +149,16 @@ class Skill:
             case "WhatsPlayingIntent":
                 cur = state.current
                 return r.build(f"This is {cur.spoken}." if cur else "Nothing is playing.")
-            case "AMAZON.PauseIntent" | "AMAZON.StopIntent" | "AMAZON.CancelIntent":
+            case "AMAZON.PauseIntent" | "AMAZON.CancelIntent":
+                # "Cancel" can mean "never mind": it never throws the queue away.
                 return r.build(directives=[r.stop()])
+            case "AMAZON.StopIntent" if _answering(envelope):
+                # "Stop" in reply to a question: just end the conversation.
+                return r.build()
+            case "AMAZON.StopIntent" | "ClearQueueIntent":
+                # A bare "Alexa, stop" arrives as PauseIntent while music plays (Alexa's rule),
+                # so these come from "Alexa, ask my tunes to stop / clear".
+                return self._clear(envelope, state, device)
             case "AMAZON.ResumeIntent":
                 return self._resume(envelope, state, speak=True)
             case "AMAZON.NextIntent":
@@ -206,7 +221,11 @@ class Skill:
         where = " from YouTube" if youtube and not radio_intro else ""
         return r.build(f"{intro} {track.spoken}{where}.", directives=[self._play(state, 0)])
 
-    async def _fill_radio(self, device: str, rev: int, seed: Track) -> None:
+    async def _fill_radio(
+        self, device: str, rev: int, seed: Track, *, seed_last: bool = False
+    ) -> None:
+        """Add radio after ``seed``, unless the queue was replaced meanwhile (or, with
+        ``seed_last``, the seed is no longer the last song: another pick came after it)."""
         try:
             radio = await self.catalog.radio(seed.video_id, self.cfg.radio_length)
         except Exception as exc:
@@ -216,7 +235,10 @@ class Skill:
             state = self.store.get(device)
             if state.rev != rev:  # something else was asked for meanwhile
                 return
-            state.extend(radio, self.cfg.max_queue)
+            if seed_last and (not state.tracks or state.tracks[-1].video_id != seed.video_id):
+                return
+            # The picks before the radio stay in place even with shuffle on.
+            state.extend(radio, self.cfg.max_queue, keep_through=seed.video_id)
             self.store.put(device, state)
             self._warm_next(state)
 
@@ -294,10 +316,28 @@ class Skill:
             return r.build("Sorry, I couldn't reach YouTube Music.")
         return r.build(f"Added {cur.title} to your liked songs.")
 
+    def _clear(self, envelope: dict[str, Any], state: PlayerState, device: str) -> r.Response:
+        """Stop, and forget what this Echo was playing: its now playing and its queue."""
+        cur = state.current
+        if cur is not None and state.playing and self.history:
+            audio = (envelope.get("context") or {}).get("AudioPlayer") or {}
+            offset = state.offset_ms
+            if state.index_from_token(audio.get("token")) == state.index:
+                offset = int(audio.get("offsetInMilliseconds") or offset)
+            self.history.ended(device, cur.video_id, "stopped", offset)
+        state.clear()
+        state.since = time.time()
+        self._undo.pop(device)
+        speech = "Stopped, and cleared the queue." if cur is not None else "The queue is empty."
+        return r.build(speech, directives=[r.clear_all()])
+
     def _resume(self, envelope: dict[str, Any], state: PlayerState, *, speak: bool) -> r.Response:
         if not state.current:
             return (
-                r.build("There's nothing to resume. Say play, followed by a song.")
+                r.build(
+                    "There's nothing to resume. Say play, followed by a song, "
+                    "or pick one on the web player first."
+                )
                 if speak
                 else r.empty()
             )
@@ -467,18 +507,25 @@ class Skill:
     async def dashboard_queue(
         self, device: str, tracks: list[Track], mode: str, source: str
     ) -> dict[str, Any]:
-        """Queue songs on an Echo: ``next``, ``queue`` (at the end) or ``now``.
+        """Queue songs on an Echo: ``next``, ``queue`` (at the end), ``now`` or ``radio``.
 
         Alexa only lets a skill change playback in reply to the Echo, so nothing changes this
         instant: the songs play when the current one ends, and ``now`` jumps to the first one
         at the Echo's next playback event (if it had already lined up another song).
+        ``radio`` is ``now`` that also swaps everything after the pick for radio based on it
+        (``dashboard_undo`` puts the old songs back).
+
+        An idle Echo (cleared, or not heard from for hours) gets a new queue whatever the
+        mode: the picks, then radio. "Alexa, ask my tunes to continue" starts it.
         """
-        if mode not in ("next", "queue", "now"):
-            raise ValueError("mode must be next, queue or now")
+        if mode not in ("next", "queue", "now", "radio"):
+            raise ValueError("mode must be next, queue, now or radio")
         async with self._lock_for(device):
             state = self.store.get(device)
-            if state.current is None:
-                raise LookupError("Start something on this Echo by voice first.")
+            if state.idle(self.store.updated(device), time.time()):
+                return self._ready(device, state, tracks, source)
+            if mode == "radio":
+                return self._radio_after(device, state, tracks, source)
             # "next" means right after whatever the Echo plays next: if it has already lined
             # up a song, after that one (or the pick would be skipped when it starts). "now"
             # goes right after the current song and jumps there at the Echo's next event.
@@ -500,6 +547,99 @@ class Skill:
         if placed < wanted:
             note += f" The queue is full: {placed} of {wanted} songs fit."
         return {"placed": placed, "note": note}
+
+    def _ready(
+        self, device: str, state: PlayerState, tracks: list[Track], source: str
+    ) -> dict[str, Any]:
+        """A new queue on an idle Echo, played from the start by "ask my tunes to continue"."""
+        state.replace(tracks, self.cfg.max_queue)
+        state.failures = 0
+        state.source = source
+        state.source_kind = "web"
+        state.playing = False
+        state.position_ms = 0
+        state.since = time.time()
+        self._undo.pop(device)
+        self.store.put(device, state)
+        first = state.current
+        if first is not None:
+            self.resolver.warm(first.video_id)
+            # Radio after the last pick as picked (shuffle on mixes the queue itself).
+            seed = next(t for t in reversed(tracks) if state.position_of(t.video_id) is not None)
+            self._in_background(self._fill_radio(device, state.rev, seed))
+        return {
+            "placed": len(state.tracks),
+            "ready": True,
+            "note": "Ready. Say “Alexa, ask my tunes to continue” to start it.",
+        }
+
+    def _radio_after(
+        self, device: str, state: PlayerState, tracks: list[Track], source: str
+    ) -> dict[str, Any]:
+        """Play the picks after the current song, then radio based on the last of them,
+        instead of what was up next."""
+        cur = state.current
+        assert cur is not None
+        picks = [t for t in tracks if t.video_id != cur.video_id]
+        if not picks:
+            raise ValueError("That song is already playing.")
+        old_pending = state.pending
+        removed = state.replace_upcoming(picks, self.cfg.max_queue)
+        self._undo.set(
+            device, _Undo(removed, picks[0].video_id, old_pending, state.rev, state.source)
+        )
+        state.pending = picks[0].video_id
+        state.source = source
+        self.store.put(device, state)
+        self._warm_next(state)
+        self._in_background(self._fill_radio(device, state.rev, state.tracks[-1], seed_last=True))
+        return {
+            "placed": len(state.tracks) - state.index - 1,
+            "undo": True,
+            "note": "Plays after the current song, then radio based on it.",
+        }
+
+    async def dashboard_undo(self, device: str) -> str:
+        """Put back the songs that were up next before "Play + radio"."""
+        async with self._lock_for(device):
+            saved = self._undo.get(device)
+            state = self.store.get(device)
+            cur = state.current
+            if saved is None or cur is None:
+                raise LookupError("There's nothing to undo.")
+            if saved.rev != state.rev:  # a new queue was started since (voice, or a clear)
+                self._undo.pop(device)
+                raise LookupError("Something else was played since, so there's nothing to undo.")
+            self._undo.pop(device)
+            head: list[Track] = []
+            j = state.position_of(state.enqueued) if state.enqueued else None
+            if j is not None and j > state.index:
+                # The Echo has already lined up a song (the pick, or radio after it): it plays
+                # that whatever we do, so keep it next, or the Echo stops after it.
+                head = [state.tracks[j]]
+            state.replace_upcoming(head + saved.upcoming, self.cfg.max_queue)
+            back = saved.pending and state.position_of(saved.pending) is not None
+            state.pending = saved.pending if back else ""
+            state.source = saved.source  # "Playing from" goes back too
+            self.store.put(device, state)
+            self._warm_next(state)
+            return "Put back what was up next."
+
+    async def dashboard_clear(self, device: str) -> list[str]:
+        """Forget an Echo's queue from the web; returns the songs the Echo still has (the
+        caller may cut their streams). Alexa doesn't let a skill stop an Echo unasked, so
+        it finishes what it already has, and its events for those songs are ignored."""
+        async with self._lock_for(device):
+            state = self.store.get(device)
+            held = [state.current.video_id] if state.current else []
+            if state.enqueued:
+                held.append(state.enqueued)
+            playing = state.playing
+            state.clear()
+            state.since = time.time()
+            self._undo.pop(device)
+            self.store.put(device, state)
+            return held if playing else []
 
     async def dashboard_skip(self, device: str) -> str | None:
         """Mark the next song to jump to; returns the current song's ID (whose stream the
@@ -598,6 +738,20 @@ class Skill:
             log.warning("could not extend the queue: %s", exc)
             return
         state.extend(more, self.cfg.max_queue)
+
+
+@dataclass(frozen=True, slots=True)
+class _Undo:
+    upcoming: list[Track]  # what was after the current song
+    pick: str  # the song "Play + radio" put next
+    pending: str  # the earlier pick it replaced, if any
+    rev: int  # the queue it applies to: a newer queue can't be undone into
+    source: str  # where the queue came from before ("Asked for ...")
+
+
+def _answering(envelope: dict[str, Any]) -> bool:
+    """The request answers our question (a conversation is open), not a fresh command."""
+    return (envelope.get("session") or {}).get("new") is False
 
 
 # "... on YouTube": Alexa often hands the whole phrase to the plain play intent's catch-all slot.

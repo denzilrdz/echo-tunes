@@ -1,11 +1,12 @@
-import { X } from "lucide-react";
+import { CircleStop, X } from "lucide-react";
 import { create } from "zustand";
 import { trackArt } from "@/lib/art";
 import { useArtColour } from "@/lib/hooks";
 import { load, save } from "@/lib/storage";
+import { usePlayer } from "@/store/player";
 import { useUi } from "@/store/ui";
 import { Artwork } from "../ui/artwork";
-import { IconButton } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { useShowing } from "./controls";
 import { UpNext } from "./up-next";
 
@@ -28,6 +29,8 @@ export function NowPanel() {
   const toggle = usePanel((p) => p.toggle);
   const s = useShowing();
   const openSheet = useUi((u) => u.open);
+  const actions = usePlayer((st) => st.info.actions);
+  const clearEcho = usePlayer((st) => st.clearEcho);
   const art = s.track ? trackArt(s.track, 640) : null;
   const colour = useArtColour(s.track ? trackArt(s.track, 120) : null);
   if (!open) return null;
@@ -73,6 +76,19 @@ export function NowPanel() {
             {s.track?.artist ?? `Pick something to play on ${s.where}`}
           </div>
         </button>
+        {s.onEcho && s.track && (
+          <div className="mx-5 mt-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!actions}
+              title={`Forget what's playing and up next on ${s.where}`}
+              onClick={() => void clearEcho()}
+            >
+              <CircleStop /> Clear queue
+            </Button>
+          </div>
+        )}
         <div className="mt-5 -mx-1">
           <UpNext showCurrent={false} />
         </div>

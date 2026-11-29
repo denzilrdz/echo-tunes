@@ -97,3 +97,20 @@ async def test_youtube_search_cache_stays_bounded() -> None:
     tracemalloc.stop()
     assert len(s._cache) <= 128
     assert grown < ALLOWED_GROWTH_KB * 1024, f"grew {grown / 1024:.0f} KB"
+
+
+async def test_undo_after_play_with_radio_stays_bounded(skill: Skill) -> None:
+    """ "Play + radio" keeps the old up next for undo: per Echo, for a limited number of Echos."""
+    from echo_tunes.alexa.skill import UNDO_DEVICES
+    from echo_tunes.music.catalog import Track
+    from echo_tunes.player.state import PlayerState
+
+    for n in range(UNDO_DEVICES * 3):
+        device = f"device-{n}"
+        state = PlayerState()
+        state.replace([Track(f"v{n:010d}", "Now", "A"), Track(f"w{n:010d}", "Next", "A")], 50)
+        state.playing = True
+        skill.store.put(device, state)
+        await skill.dashboard_queue(device, [Track(f"p{n:010d}", "Pick", "A")], "radio", "x")
+    await skill.wait_background()
+    assert len(skill._undo._data) <= UNDO_DEVICES

@@ -34,6 +34,7 @@ KNOWN_INTENTS = frozenset(
         "AMAZON.HelpIntent", "AMAZON.FallbackIntent", "AMAZON.StartOverIntent",
         "AMAZON.RepeatIntent", "AMAZON.ShuffleOnIntent", "AMAZON.ShuffleOffIntent",
         "AMAZON.LoopOnIntent", "AMAZON.LoopOffIntent", "AMAZON.NavigateHomeIntent",
+        "ClearQueueIntent",
     }
 )  # fmt: skip
 

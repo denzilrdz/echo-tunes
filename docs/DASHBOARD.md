@@ -67,12 +67,16 @@ with the reason ("Say 'Alexa, pause'").
 | **▶ Play next** | Plays after the current song. If the Echo had already lined up its next song, it switches as soon as that one starts. If the Echo is paused, saying "resume" plays it. A newer voice request wins over it. |
 | **Next** | After whatever the Echo plays next: right after the current song, or after the song the Echo has already lined up. |
 | **+** (Add to queue) | At the end of the queue. |
-| **Radio** | A radio of similar songs, after the current song. |
+| **📻 Play next + radio** (the radio button on every song row) | Plays the song after the current one, then a radio based on it, **instead of** what was up next. The toast has **Undo** (for 15 minutes), which puts the old up next back. |
 
-The Echo must be playing (or paused) something from echo-tunes; start it by voice the first
-time. An idle Echo is still listed, with a note to start it by voice ("Alexa, ask my tunes to
-play …") and a one-tap *Play here instead*: a web page can't wake an idle Echo. Pause, resume
-and previous stay with your voice and the Echo's buttons.
+**An idle Echo** (cleared, or not heard from for six hours) gets a new queue instead: the song
+you pick, then a radio based on it. A web page can't wake an Echo, so the toast says how to start
+it: *"Alexa, ask my tunes to continue"*. The Echo has to have played echo-tunes once (by voice)
+to be listed. Pause, resume and previous stay with your voice and the Echo's buttons.
+
+**Clear** (in Now Playing) forgets an Echo's now playing and queue, like *"Alexa, ask my tunes
+to clear"*. Alexa doesn't let a skill stop an Echo unasked, so it finishes the song it has and
+then stops (with skip now turned on, it stops in a moment).
 
 **Skip now (experimental).** With `ECHO_TUNES_EXPERIMENTAL_SKIP=true`, the ⏭ button on an Echo
 cuts the current song's audio stream, so the Echo gives up on it and plays the next. It only
@@ -231,7 +235,9 @@ auth. POSTs must be JSON (`Content-Type: application/json`, at most 256 KB); tho
 | `GET /api/browse/home`, `/api/browse/explore`, `/api/browse/library` | Home rows, charts and moods, your playlists |
 | `GET /api/browse/mood?params=…` | Playlists of a mood or genre |
 | `GET /api/browse/tracks?kind=…&id=…` | The songs of a playlist, album, artist, or a song's radio |
-| `POST /api/play/echo` `{"device", "mode": "now\|next\|queue", "tracks": [...]}` | Queue songs on an Echo (action) |
+| `POST /api/play/echo` `{"device", "mode": "now\|next\|queue\|radio", "tracks": [...]}` | Queue songs on an Echo; `radio` replaces up next (action) |
+| `POST /api/play/undo` `{"device"}` | Put back what was up next before a `radio` pick (action) |
+| `POST /api/play/clear` `{"device"}` | Clear an Echo's now playing and queue (action) |
 | `POST /api/play/skip` `{"device"}` | Experimental skip on an Echo (action) |
 | `POST /api/play/stream-link` `{"video_id"}` | A signed link to play a song in this browser (action) |
 | `POST /api/play/played` `{"track", "source"}` | Record a song played in the browser in the history (action) |
