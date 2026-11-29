@@ -32,8 +32,10 @@ web/e2e/                     Playwright smoke test + serve.mjs (static server wi
 web/scripts/                 postbuild (relative paths, no-inline check), size budget, capture
 ```
 
-Build output `src/echo_tunes/web/dist/` is committed (`linguist-generated`, `-diff`) and must
-match the source: CI rebuilds and runs `git diff --exit-code`. Builds are deterministic.
+Build output `src/echo_tunes/web/dist/` is git-ignored and built where it's needed: CI (the
+`quality` job's tests, `web`, Pages, `release.yml`) and the Dockerfile's `web` stage (only the
+output reaches the image). Hatch packages it as an artifact; `hatch_build.py` refuses a wheel or
+sdist without it. Run `npm run build` once before `uv run pytest` or `echo-tunes serve`.
 
 ## Rules
 
@@ -82,7 +84,8 @@ sign-in page needs them; no data in them).
 
 - `uv run python scripts/build_demo.py site` builds `site/`: the landing page
   (`demo/landing.html` + `landing.css`, same tokens; SEO tags, JSON-LD, sitemap, robots, 404)
-  and `site/demo/` = the committed build + `<meta name="echo-tunes-demo">`. No Node needed.
+  and `site/demo/` = the build in `src/echo_tunes/web/dist` + `<meta name="echo-tunes-demo">`
+  (run `npm run build` first).
 - `demo-api.ts` must answer every API path the app calls, POSTs included. `?shots`: made-up
   songs and generated SVG covers (never real album art or names in screenshots), a favourite
   Echo, `&target=browser` (a song playing here), `&sheet=now|devices|queue|welcome`,

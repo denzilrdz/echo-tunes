@@ -58,6 +58,17 @@ jobs:
           name: uv-lock
           path: uv.lock
           retention-days: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.lock.outputs.changed == 'true'
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build the web app (the dashboard tests serve it)
+        if: steps.lock.outputs.changed == 'true'
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
       - name: Test with the new versions
         if: steps.lock.outputs.changed == 'true'
         run: |

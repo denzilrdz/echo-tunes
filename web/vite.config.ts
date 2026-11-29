@@ -4,8 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// The built app is committed to src/echo_tunes/web/dist (so the wheel and the Docker image
-// never need Node) and served by dashboard.py under a strict CSP: no inline scripts or
+// The built app goes to src/echo_tunes/web/dist (git-ignored; packaged into the wheel and the
+// Docker image) and is served by dashboard.py under a strict CSP: no inline scripts or
 // styles, so nothing may be inlined into index.html, and fonts must be files (font-src 'self').
 const out = fileURLToPath(new URL("../src/echo_tunes/web/dist", import.meta.url));
 // `npm run dev` talks to a running echo-tunes dashboard (default: the local test server).

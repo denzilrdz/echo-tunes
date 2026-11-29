@@ -4,4 +4,10 @@
 !README.md
 !LICENSE
 !src/
+!hatch_build.py
+!web/
+web/node_modules/
+web/test-results/
+web/playwright-report/
+src/echo_tunes/web/dist/
 **/__pycache__

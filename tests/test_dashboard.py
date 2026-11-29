@@ -105,7 +105,7 @@ def test_password(skill: Skill) -> None:
 
 
 def test_built_pages_follow_the_csp(skill: Skill) -> None:
-    """The committed build (web/ -> src/echo_tunes/web/dist) has no inline script or style
+    """The build (web/ -> src/echo_tunes/web/dist) has no inline script or style
     (the CSP blocks them) and loads nothing from other sites."""
     from importlib import resources
 

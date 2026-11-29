@@ -183,10 +183,11 @@ default --art.
 ### Build & supply chain
 - Frontend project at repo root `web/` (package.json, package-lock.json committed, biome.json,
   vite.config.ts, .nvmrc, `.npmrc` with save-exact=true, ignore-scripts=true, engine-strict=true).
-- Build output committed to `src/echo_tunes/web/` (served by dashboard.py) so wheel/sdist/Docker
-  never need Node. Mark it `linguist-generated=true -diff` in .gitattributes.
-- CI job: npm ci → lint → typecheck → test → build → `git diff --exit-code` on the committed
-  output (deterministic builds), plus a bundle-size budget (initial JS ≤150 KB gzip, CSS ≤25 KB).
+- Build output goes to `src/echo_tunes/web/dist` (served by dashboard.py), git-ignored since
+  0.6.0: CI, the Dockerfile's `web` stage and releases build it; wheel and sdist carry it, so
+  installing them needs no Node.
+- CI job: npm ci → lint → typecheck → test → build, plus a bundle-size budget (initial JS ≤150
+  KB gzip, CSS ≤25 KB).
 - Dependabot for npm (/web), weekly, cooldown 7 days (30 for majors), grouped minor/patch.
 - Actions pinned by SHA with version comments, persist-credentials false, per-job permissions
   with comments, timeout-minutes, no `${{ }}` in run:. zizmor (auditor) + actionlint clean.
