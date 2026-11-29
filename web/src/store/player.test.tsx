@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TrackList } from "@/components/music";
 import { ApiError, setTransport } from "@/lib/api";
+import { queryClient } from "@/lib/queries";
 import type { PlayerInfo, Track } from "@/lib/types";
 import { BROWSER, echoIdle, showing, usePlayer } from "./player";
 import { useToasts } from "./toast";
@@ -129,6 +130,22 @@ describe("player", () => {
       path: "/api/play/clear",
       body: { device: "LIVINGROOM01" },
     });
+  });
+
+  it("refreshes the Echo's now playing and up next right after a change", async () => {
+    // Live test: the bar and Up Next kept the old song for up to 5 s (the next poll).
+    usePlayer.setState({ target: "LIVINGROOM01" });
+    const spy = vi.spyOn(queryClient, "invalidateQueries");
+    const refreshed = () => spy.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
+    await usePlayer.getState().playRadio(song(1));
+    expect(refreshed()).toEqual(['["player"]', '["now"]']);
+    spy.mockClear();
+    await usePlayer.getState().clearEcho();
+    expect(refreshed()).toEqual(['["player"]', '["now"]']);
+    spy.mockClear();
+    await usePlayer.getState().enqueue([song(2)], "queue", "x");
+    expect(refreshed()).toEqual(['["player"]', '["now"]']);
+    spy.mockRestore();
   });
 
   it("offers to play here when the server doesn't know the Echo", async () => {

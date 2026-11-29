@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { ApiError, get, post, qs } from "@/lib/api";
 import { trackArt } from "@/lib/art";
+import { queryClient } from "@/lib/queries";
 import { KEYS, load, save } from "@/lib/storage";
 import type { EchoSummary, PlayerInfo, QueueMode, Track, TracksResponse } from "@/lib/types";
 import { useConnection } from "./connection";
@@ -137,6 +138,7 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
           tracks: tracks.slice(0, 200).map(plain),
         },
       );
+      refreshEchos();
       const what = tracks.length === 1 ? `“${tracks[0]?.title}”` : `${tracks.length} songs`;
       if (r.ready) {
         toast(`${what} is ready on ${name}. Say “Alexa, ask my tunes to continue”.`, {
@@ -182,9 +184,16 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
     }
   }
 
+  /** An Echo's queue changed on the server: show it now instead of at the next poll. */
+  function refreshEchos(): void {
+    void queryClient.invalidateQueries({ queryKey: ["player"] });
+    void queryClient.invalidateQueries({ queryKey: ["now"] });
+  }
+
   async function undoOnEcho(device: string): Promise<void> {
     try {
       const r = await post<{ note: string }>("/api/play/undo", { device });
+      refreshEchos();
       toast(r.note);
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err), { tone: "error" });
@@ -340,6 +349,7 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
       if (!needActions()) return;
       try {
         const r = await post<{ note: string }>("/api/play/clear", { device: s().target });
+        refreshEchos();
         toast(r.note);
       } catch (err) {
         toast(err instanceof Error ? err.message : String(err), { tone: "error" });

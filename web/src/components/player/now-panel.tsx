@@ -1,8 +1,9 @@
-import { X } from "lucide-react";
+import { CircleStop, X } from "lucide-react";
 import { create } from "zustand";
 import { trackArt } from "@/lib/art";
 import { useArtColour } from "@/lib/hooks";
 import { load, save } from "@/lib/storage";
+import { usePlayer } from "@/store/player";
 import { useUi } from "@/store/ui";
 import { Artwork } from "../ui/artwork";
 import { IconButton } from "../ui/button";
@@ -28,6 +29,8 @@ export function NowPanel() {
   const toggle = usePanel((p) => p.toggle);
   const s = useShowing();
   const openSheet = useUi((u) => u.open);
+  const actions = usePlayer((st) => st.info.actions);
+  const clearEcho = usePlayer((st) => st.clearEcho);
   const art = s.track ? trackArt(s.track, 640) : null;
   const colour = useArtColour(s.track ? trackArt(s.track, 120) : null);
   if (!open) return null;
@@ -49,6 +52,16 @@ export function NowPanel() {
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-[0.12em] text-fg-muted uppercase">
           Now playing · {s.where}
         </h2>
+        {s.onEcho && s.track && (
+          <IconButton
+            label={`Clear what's playing and up next on ${s.where}`}
+            size="sm"
+            disabled={!actions}
+            onClick={() => void clearEcho()}
+          >
+            <CircleStop />
+          </IconButton>
+        )}
         <IconButton label="Hide the Now Playing panel" size="sm" onClick={toggle}>
           <X />
         </IconButton>
