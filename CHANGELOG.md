@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The built web app (`src/echo_tunes/web/dist`) is no longer committed: CI, the Docker image and
+  releases build it from `web/` (Node only in a build stage; the image is the same size). The
+  wheel and sdist still contain it, so installing them needs no Node. Working from a checkout,
+  run `(cd web && npm ci && npm run build)` before `uv run pytest` or `echo-tunes serve`.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

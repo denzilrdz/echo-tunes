@@ -31,7 +31,7 @@ If you changed the web app (`web/`):
 cd web
 npm ci                          # exact versions from package-lock.json, no install scripts
 npm run lint && npm run typecheck && npm test
-npm run build                   # then commit src/echo_tunes/web/dist with your change
+npm run build                   # into src/echo_tunes/web/dist (git-ignored; tests serve it)
 npm run size                    # first-load budget
 npm run dev                     # live reload; talks to a dashboard on 127.0.0.1:18081
 ```

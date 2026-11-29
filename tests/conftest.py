@@ -18,6 +18,16 @@ from echo_tunes.music.catalog import Collection, NotSignedIn, Track
 from echo_tunes.music.resolver import AudioSource
 from echo_tunes.player.store import StateStore
 
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """The dashboard tests serve the built web app, which git doesn't keep: say so once
+    instead of failing dozens of tests with "file not found"."""
+    from importlib import resources
+
+    if not (resources.files("echo_tunes") / "web" / "dist" / "index.html").is_file():
+        raise pytest.UsageError("The web app isn't built. Run: (cd web && npm ci && npm run build)")
+
+
 SKILL_ID = "amzn1.ask.skill.00000000-test"
 DEVICE = "amzn1.ask.device.TESTDEVICE"
 SECRET = b"k" * 32

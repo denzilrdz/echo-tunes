@@ -1,14 +1,14 @@
 name: pages
 
-# Publishes the landing page and the web player demo (the committed build of web/ with a fake
-# API, no server, no Node needed here) to
+# Publishes the landing page and the web player demo (the build of web/ with a fake API, no
+# server) to
 # https://denzilrdz.github.io/echo-tunes/ whenever the app, the demo or the landing page change
 # on main.
 on:
   push:
     branches: [main]
     paths:
-      - src/echo_tunes/web/**
+      - web/**
       - demo/**
       - scripts/build_demo.py
       - docs/img/**
@@ -36,6 +36,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
       - name: Build the demo
         run: python3 scripts/build_demo.py site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

@@ -1,8 +1,9 @@
 """Build the public site for GitHub Pages: the landing page and the web player demo.
 
-The demo is the real, committed web player build (src/echo_tunes/web/dist, from `web/`) with
-one meta tag added: it makes the app load its fake API (web/src/demo/demo-api.ts) instead of
-talking to a server, so the demo always matches the real thing. No Node needed here.
+The demo is the real web player build (src/echo_tunes/web/dist, from `web/` by `npm run
+build`, which must run first) with one meta tag added: it makes the app load its fake API
+(web/src/demo/demo-api.ts) instead of talking to a server, so the demo always matches the real
+thing.
 
     uv run python scripts/build_demo.py site     # then serve site/ and open /demo/
     uv run python scripts/build_demo.py site --demo-only   # just the demo (screenshots)

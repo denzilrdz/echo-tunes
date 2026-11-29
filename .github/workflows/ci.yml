@@ -1,9 +1,9 @@
 name: ci
 
 # Every push to main and every pull request: workflow lint, privacy check, format, lint,
-# type check, tests (including the memory soak test), the web app (lint, types, tests, a
-# reproducible build, size budget, an end-to-end test under the real CSP) and a Docker build
-# with a smoke test.
+# type check, tests (including the memory soak test), the web app (lint, types, tests, build,
+# size budget, an end-to-end test under the real CSP) and a Docker build with a smoke test.
+# The built web app isn't committed: jobs that need it build it from web/.
 on:
   push:
     branches: [main]
@@ -40,6 +40,15 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro"
           zricethezav/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854
           git /repo --no-banner --redact
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build the web app (the dashboard tests serve it)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
       - run: uv sync --locked
       - name: Lint workflows (zizmor + actionlint)
         env:
@@ -49,8 +58,8 @@ jobs:
           uv run actionlint
       - name: Format and lint
         run: |
-          uv run ruff format --check src tests scripts
-          uv run ruff check src tests scripts
+          uv run ruff format --check src tests scripts hatch_build.py
+          uv run ruff check src tests scripts hatch_build.py
       - name: Type check
         run: uv run mypy
       - name: Tests (Python 3.13)
@@ -95,11 +104,8 @@ jobs:
         run: npm run typecheck
       - name: Unit tests (Vitest)
         run: npm test
-      - name: Build, and check the committed build is up to date
-        run: |
-          npm run build
-          git diff --exit-code -- ../src/echo_tunes/web/dist
-          test -z "$(git status --porcelain -- ../src/echo_tunes/web/dist)"
+      - name: Build
+        run: npm run build
       - name: Size budget (initial JS <= 150 KB, CSS <= 25 KB, gzipped)
         run: npm run size
       - name: End-to-end under the real CSP (demo and the real dashboard)

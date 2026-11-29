@@ -33,8 +33,7 @@ updates:
     groups:
       python:
         patterns: ["*"]
-  # The web app (web/): weekly, minor and patch updates grouped. A PR also needs the rebuilt
-  # src/echo_tunes/web/dist committed (CI's web job fails until `npm run build` is run).
+  # The web app (web/): weekly, minor and patch updates grouped.
   - package-ecosystem: npm
     directory: /web
     schedule:

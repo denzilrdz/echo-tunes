@@ -1,4 +1,4 @@
-"""The GitHub Pages site is built from the committed web app build; make sure that keeps working."""
+"""The GitHub Pages site is built from the web app build; make sure that keeps working."""
 
 from __future__ import annotations
 

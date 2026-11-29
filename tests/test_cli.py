@@ -101,3 +101,19 @@ def test_short_body_message_is_quieted() -> None:
         assert cli._ShortBodyFilter().filter(rec) and rec.levelno == logging.INFO
     finally:
         root.setLevel(before)
+
+
+def test_serve_without_the_web_app_built_says_how_to_build_it(
+    env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A checkout has no built web app (git ignores it): serve said FileNotFoundError."""
+    monkeypatch.setattr(cli, "_web_app_built", lambda: False)
+    with pytest.raises(SystemExit) as exc:
+        cli.serve()
+    assert exc.value.code == 2
+    out = capsys.readouterr().out
+    assert "npm run build" in out and "ECHO_TUNES_DASHBOARD_PORT=0" in out
+
+
+def test_the_web_app_check_finds_the_build() -> None:
+    assert cli._web_app_built()  # pytest only runs with the web app built (conftest.py)

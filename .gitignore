@@ -7,8 +7,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-# uv build output; src/echo_tunes/web/dist (the built web app) is committed
+# uv build output
 /dist/
+# The built web app (web/ -> `npm run build`): built in CI, the Docker image and releases
+/src/echo_tunes/web/dist/
 /build/
 *.egg-info/
 

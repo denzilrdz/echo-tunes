@@ -5,7 +5,7 @@ Uses the demo in screenshot mode (?shots: made-up songs and generated artwork, s
 art or names end up in the repo), in light and dark, at phone and desktop sizes, and compresses
 the PNGs to a 256-colour palette (like pngquant). Playwright (from web/) drives the browser.
 
-    (cd web && npm ci && npm run build)          # the demo is the committed build
+    (cd web && npm ci && npm run build)          # the demo is this build
     uv run --with pillow python scripts/screenshots.py
     uv run --with pillow python scripts/screenshots.py --icons   # also re-render the icons
 

@@ -18,13 +18,14 @@ memory handling. User docs: README.md and docs/.
 ```bash
 uv sync --locked                              # .venv from uv.lock (app + dev tools)
 uv run pytest -q                              # offline: fakes for YouTube and Amazon
-uv run ruff format src tests scripts && uv run ruff check src tests scripts
+uv run ruff format src tests scripts hatch_build.py && uv run ruff check src tests scripts hatch_build.py
 uv run mypy                                   # strict
 uv run zizmor --persona=auditor .github/ && uv run actionlint   # after touching workflows
 scripts/check-private-info.sh                 # no real IPs, tailnet names or IDs (CI runs it)
 uv run echo-tunes doctor | serve | login | logout   # needs .env (see .env.example) and Deno
 docker build -t echo-tunes:dev .
-(cd web && npm ci && npm run build)          # web app -> src/echo_tunes/web/dist (commit it)
+(cd web && npm ci && npm run build)          # web app -> src/echo_tunes/web/dist (git-ignored;
+                                              # needed by pytest, serve and uv build)
 (cd web && npm run dev)                       # Vite dev server; proxies /api to :18081
 (cd web && npm run lint && npm run typecheck && npm test && npm run size)
 (cd web && npm run e2e)                       # Playwright, real CSP; needs site/ (next line)
@@ -54,7 +55,7 @@ src/echo_tunes/
   history.py        play history (SQLite, retention), stats
   metrics.py        Prometheus registry (fixed label values only)
   checks.py         setup checks shared by `doctor` and the dashboard
-  web/dist/         the built web app (generated from web/, committed, never edited)
+  web/dist/         the built web app (generated from web/, git-ignored, never edited)
 tests/              pytest; fakes in conftest.py; property, state-machine and memory tests
 fuzz/               Atheris fuzzers (Linux), weekly in CI
 web/                the web app: React + TypeScript + Vite + Tailwind 4 + Base UI (skill web-ui)
@@ -126,9 +127,11 @@ events (skill `testing`). `uv run pytest` must pass before every commit; CI also
   scripts, `<style>` elements or `style=""` attributes; React's `style` prop is fine (CSSOM).
   Base UI runs inside `<CSPProvider disableStyleElements>`; avoid libraries that inject
   `<style>` (skill `web-ui`). `npm run e2e` fails on any CSP violation.
-- **The committed build must match `web/`**: change the app, then `npm run build` and commit
-  `src/echo_tunes/web/dist` (CI diffs it). `dashboard.page_html()` fills the app name and
-  accent into the placeholders in `web/index.html`; keep them.
+- **The web app is built, not committed**: `src/echo_tunes/web/dist` is git-ignored; CI, the
+  Dockerfile's `web` stage and `release.yml` build it from `web/`. Build it locally before
+  `pytest`/`serve`; `hatch_build.py` refuses a wheel or sdist without it.
+  `dashboard.page_html()` fills the app name and accent into the placeholders in
+  `web/index.html`; keep them.
 - **The Pages demo is the real build** plus `<meta name="echo-tunes-demo">`, which makes the app
   load `web/src/demo/demo-api.ts` (fake API). It must answer every API call the app makes.
 - **The player can't control an Echo directly**: picks are applied in the reply to the Echo's

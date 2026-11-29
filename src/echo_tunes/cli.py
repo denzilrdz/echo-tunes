@@ -56,6 +56,12 @@ def _settings() -> Settings:
         sys.exit(2)
 
 
+def _web_app_built() -> bool:
+    from importlib import resources
+
+    return (resources.files("echo_tunes") / "web" / "dist" / "index.html").is_file()
+
+
 def serve() -> None:
     import uvicorn
 
@@ -63,6 +69,12 @@ def serve() -> None:
     from echo_tunes.dashboard import create_dashboard
 
     settings = _settings()
+    if settings.dashboard_port and not _web_app_built():
+        print(
+            "The dashboard's web app isn't built (a checkout doesn't include it).\n"
+            "Build it: (cd web && npm ci && npm run build), or set ECHO_TUNES_DASHBOARD_PORT=0."
+        )
+        sys.exit(2)
     # Files we create (stream key, databases, sign-in token) are readable by us only.
     os.umask(0o077)
     logging.basicConfig(
