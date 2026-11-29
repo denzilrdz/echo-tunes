@@ -284,8 +284,7 @@ def model() -> dict:  # type: ignore[type-arg]
         "interactionModel": {
             "languageModel": {
                 "invocationName": INVOCATION,
-                "intents": INTENTS
-                + [{"name": n, "samples": []} for n in BUILT_INS],
+                "intents": INTENTS + [{"name": n, "samples": []} for n in BUILT_INS],
                 "types": TYPES,
             }
         }
