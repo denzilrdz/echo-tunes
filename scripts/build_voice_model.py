@@ -277,19 +277,15 @@ EXAMPLES = [
 ]
 
 
-# Extra words for built-in intents (Alexa keeps its own samples too).
-BUILT_IN_SAMPLES = {
-    "AMAZON.ResumeIntent": ["continue playing", "keep playing", "carry on playing"],
-}
-
-
+# Built-in intents keep Amazon's own phrases: AMAZON.ResumeIntent already understands
+# "continue", and Amazon refuses extra samples on it ("cannot be extended").
 def model() -> dict:  # type: ignore[type-arg]
     return {
         "interactionModel": {
             "languageModel": {
                 "invocationName": INVOCATION,
                 "intents": INTENTS
-                + [{"name": n, "samples": BUILT_IN_SAMPLES.get(n, [])} for n in BUILT_INS],
+                + [{"name": n, "samples": []} for n in BUILT_INS],
                 "types": TYPES,
             }
         }

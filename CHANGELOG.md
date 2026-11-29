@@ -17,8 +17,8 @@ All notable changes to this project are documented here. The format follows
   what's up next with a radio based on it, with **Undo** in the toast. In the browser it starts
   a radio as before. On an Echo, "Start radio" in the ⋯ menu used to only queue the song.
 - **Update the voice model in the Alexa developer console** (Build → Interaction Model → JSON
-  Editor, paste `skill-package/interactionModels/custom/<locale>.json`, Save, Build) for the new
-  "clear" and "continue playing" phrases.
+  Editor, paste `skill-package/interactionModels/custom/<locale>.json`, Save, Build) for the
+  new "clear" phrases.
 
 ## [0.5.0] - 2026-11-29
 

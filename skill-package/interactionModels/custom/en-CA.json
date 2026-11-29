@@ -192,11 +192,7 @@
         },
         {
           "name": "AMAZON.ResumeIntent",
-          "samples": [
-            "continue playing",
-            "keep playing",
-            "carry on playing"
-          ]
+          "samples": []
         },
         {
           "name": "AMAZON.NextIntent",
