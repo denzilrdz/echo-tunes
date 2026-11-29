@@ -94,10 +94,10 @@ ignore = ["S101"] # asserts are fine in tests
 [tool.mypy]
 strict = true
 python_version = "3.13"
-files = ["src"]
+files = ["src", "hatch_build.py"]
 
 [[tool.mypy.overrides]]
-module = ["yt_dlp.*", "ytmusicapi.*"]
+module = ["yt_dlp.*", "ytmusicapi.*", "hatchling.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

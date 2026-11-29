@@ -58,8 +58,8 @@ jobs:
           uv run actionlint
       - name: Format and lint
         run: |
-          uv run ruff format --check src tests scripts
-          uv run ruff check src tests scripts
+          uv run ruff format --check src tests scripts hatch_build.py
+          uv run ruff check src tests scripts hatch_build.py
       - name: Type check
         run: uv run mypy
       - name: Tests (Python 3.13)

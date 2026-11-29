@@ -12,16 +12,19 @@ from typing import Any
 
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
-BUILT = Path("src/echo_tunes/web/dist/index.html")
+DIST = Path("src/echo_tunes/web/dist")
+NEEDED = ("index.html", "login.html", "sw.js")  # what dashboard.py reads at startup
 
 
-class WebAppBuilt(BuildHookInterface):  # type: ignore[type-arg]
+class WebAppBuilt(BuildHookInterface):  # type: ignore[misc]
     PLUGIN_NAME = "custom"
 
     def initialize(self, version: str, build_data: dict[str, Any]) -> None:
         if version == "editable":
             return
-        if not (Path(self.root) / BUILT).is_file():
+        missing = [n for n in NEEDED if not (Path(self.root) / DIST / n).is_file()]
+        if missing:
             raise RuntimeError(
-                f"{BUILT} is missing: build the web app first: (cd web && npm ci && npm run build)"
+                f"{DIST} has no {', '.join(missing)}: build the web app first: "
+                "(cd web && npm ci && npm run build)"
             )

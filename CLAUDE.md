@@ -18,7 +18,7 @@ memory handling. User docs: README.md and docs/.
 ```bash
 uv sync --locked                              # .venv from uv.lock (app + dev tools)
 uv run pytest -q                              # offline: fakes for YouTube and Amazon
-uv run ruff format src tests scripts && uv run ruff check src tests scripts
+uv run ruff format src tests scripts hatch_build.py && uv run ruff check src tests scripts hatch_build.py
 uv run mypy                                   # strict
 uv run zizmor --persona=auditor .github/ && uv run actionlint   # after touching workflows
 scripts/check-private-info.sh                 # no real IPs, tailnet names or IDs (CI runs it)

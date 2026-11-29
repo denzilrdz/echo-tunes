@@ -39,8 +39,9 @@ jobs:
         with:
           node-version-file: web/.nvmrc
           package-manager-cache: false
-      # Built here, in the read-only job, and handed to the image job: npm's build code never
-      # runs next to the tokens that publish the image and sign the release.
+      # Built here, in the read-only job, and handed to the image job for the wheel and sdist:
+      # npm's build code never runs on a runner that holds the publish and signing tokens. (The
+      # image builds its own copy inside BuildKit, which gets no tokens; builds are reproducible.)
       - name: Build the web app (the dashboard tests serve it; the wheel carries it)
         working-directory: web
         run: |
