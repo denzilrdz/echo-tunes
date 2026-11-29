@@ -45,8 +45,13 @@ beforeEach(() => {
   calls = [];
   setTransport(async (method, path, body) => {
     calls.push({ method, path, body });
-    if (path === "/api/play/echo" && (body as { device: string }).device === "BEDROOM00001")
-      throw new ApiError("Start something on this Echo by voice first.", 409);
+    const b = body as { device?: string; mode?: string };
+    if (path === "/api/play/echo" && b.device === "GONE00000001")
+      throw new ApiError("unknown Echo", 404);
+    if (path === "/api/play/echo" && b.device === "BEDROOM00001")
+      return { placed: 1, ready: true, note: "Ready." };
+    if (path === "/api/play/echo" && b.mode === "radio") return { placed: 1, undo: true };
+    if (path === "/api/play/undo") return { note: "Put back what was up next." };
     if (path === "/api/play/stream-link") return { demo: true };
     if (path.startsWith("/api/browse/tracks")) return { title: "", tracks: [] };
     return { status: "ok", note: "Plays after the current song." };
@@ -92,8 +97,42 @@ describe("player", () => {
     expect(lastToast()?.text).toContain("queued on Living room · plays after “Song 9”");
   });
 
-  it("offers to play here when the Echo is idle", async () => {
+  it("gets a pick ready on an idle Echo and says how to start it", async () => {
     usePlayer.setState({ target: "BEDROOM00001" });
+    await usePlayer.getState().enqueue([song(1)], "next", "x");
+    const t = lastToast();
+    expect(t?.tone).toBe("success");
+    expect(t?.text).toContain("ready on Bedroom");
+    expect(t?.text).toContain("Alexa, ask my tunes to continue");
+  });
+
+  it("plays with radio on an Echo, and can undo it", async () => {
+    usePlayer.setState({ target: "LIVINGROOM01" });
+    await usePlayer.getState().playRadio(song(1));
+    const call = calls.find((c) => c.path === "/api/play/echo");
+    expect(call?.body).toMatchObject({ device: "LIVINGROOM01", mode: "radio" });
+    const t = lastToast();
+    expect(t?.text).toContain("then radio based on it");
+    expect(t?.action?.label).toBe("Undo");
+    t?.action?.run();
+    await vi.waitFor(() => expect(lastToast()?.text).toBe("Put back what was up next."));
+    expect(calls.at(-1)).toMatchObject({
+      path: "/api/play/undo",
+      body: { device: "LIVINGROOM01" },
+    });
+  });
+
+  it("clears an Echo", async () => {
+    usePlayer.setState({ target: "LIVINGROOM01" });
+    await usePlayer.getState().clearEcho();
+    expect(calls.at(-1)).toMatchObject({
+      path: "/api/play/clear",
+      body: { device: "LIVINGROOM01" },
+    });
+  });
+
+  it("offers to play here when the server doesn't know the Echo", async () => {
+    usePlayer.setState({ target: "GONE00000001" });
     await usePlayer.getState().enqueue([song(1)], "next", "x");
     const t = lastToast();
     expect(t?.tone).toBe("error");
@@ -128,6 +167,11 @@ describe("song rows", () => {
     usePlayer.setState({ target: "LIVINGROOM01" });
     const { unmount } = render(<TrackList tracks={[song(1)]} source="x" />);
     expect(screen.getByRole("button", { name: "Play next Song 1 by Artist" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", {
+        name: "Play “Song 1” next, then radio based on it instead of what's up next",
+      }),
+    ).toBeEnabled();
     unmount();
     usePlayer.setState({ target: BROWSER, info: { ...INFO, actions: false } });
     render(<TrackList tracks={[song(1)]} source="x" />);

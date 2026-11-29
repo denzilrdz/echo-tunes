@@ -143,4 +143,4 @@ export interface TestPlay {
   error?: string;
 }
 
-export type QueueMode = "now" | "next" | "queue";
+export type QueueMode = "now" | "next" | "queue" | "radio";

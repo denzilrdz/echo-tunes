@@ -8,6 +8,7 @@ import type { Item, Track } from "@/lib/types";
 import { BROWSER, usePlayer } from "@/store/player";
 import { Artwork, LikedArt } from "./ui/artwork";
 import { Equalizer, SectionTitle, Skeleton } from "./ui/bits";
+import { IconButton } from "./ui/button";
 import { ActionsMenu, type MenuAction, WithContextMenu } from "./ui/menu";
 
 const KIND_LABEL = {
@@ -118,6 +119,7 @@ export function useTrackActions() {
   const { onEcho, name, actions } = useTarget();
   const play = usePlayer((s) => s.play);
   const enqueue = usePlayer((s) => s.enqueue);
+  const playRadio = usePlayer((s) => s.playRadio);
   return (tracks: Track[], i: number, source: string, extra: MenuAction[] = []): MenuAction[] => {
     const t = tracks[i];
     if (!t) return [];
@@ -146,10 +148,10 @@ export function useTrackActions() {
         onSelect: () => void enqueue([t], "queue", source),
       },
       {
-        label: "Start radio",
+        label: onEcho ? "Play next + radio (replaces up next)" : "Start radio",
         icon: Radio,
         disabled: off,
-        onSelect: () => void play([t], `Radio after ${t.title}`, { radio: true }),
+        onSelect: () => void playRadio(t),
       },
       ...extra,
     ];
@@ -168,6 +170,7 @@ interface TrackListProps {
 export function TrackList({ tracks, source, numbered, showArt = true, goArtist }: TrackListProps) {
   const actionsFor = useTrackActions();
   const play = usePlayer((s) => s.play);
+  const playRadio = usePlayer((s) => s.playRadio);
   const current = usePlayer((s) => (s.target === BROWSER ? s.queue[s.index]?.video_id : undefined));
   const playing = usePlayer((s) => s.playing);
   const { actions, onEcho } = useTarget();
@@ -218,6 +221,7 @@ export function TrackList({ tracks, source, numbered, showArt = true, goArtist }
                 <span className="tabular hidden w-12 shrink-0 text-right text-[13px] text-fg-subtle sm:block">
                   {t.duration ? mmss(t.duration * 1000) : ""}
                 </span>
+                <RadioButton track={t} disabled={!actions} onEcho={onEcho} onClick={playRadio} />
                 <ActionsMenu actions={items} label={`More for ${t.title}`} />
               </div>
             </WithContextMenu>
@@ -225,6 +229,33 @@ export function TrackList({ tracks, source, numbered, showArt = true, goArtist }
         );
       })}
     </ol>
+  );
+}
+
+/** One tap: play this song, then radio based on it (on an Echo, instead of what's up next). */
+function RadioButton({
+  track,
+  disabled,
+  onEcho,
+  onClick,
+}: {
+  track: Track;
+  disabled: boolean;
+  onEcho: boolean;
+  onClick: (t: Track) => Promise<void>;
+}) {
+  return (
+    <IconButton
+      label={
+        onEcho
+          ? `Play “${track.title}” next, then radio based on it instead of what's up next`
+          : `Start radio from “${track.title}”`
+      }
+      disabled={disabled}
+      onClick={() => void onClick(track)}
+    >
+      <Radio />
+    </IconButton>
   );
 }
 
@@ -250,7 +281,8 @@ export function QuickPicks({ title, items }: { title: string; items: Item[] }) {
   const tracks = items.map(itemToTrack);
   const actionsFor = useTrackActions();
   const open = useOpenItem();
-  const { actions } = useTarget();
+  const playRadio = usePlayer((s) => s.playRadio);
+  const { actions, onEcho } = useTarget();
   return (
     <section className="mb-8" aria-label={title}>
       <SectionTitle>{title}</SectionTitle>
@@ -275,6 +307,14 @@ export function QuickPicks({ title, items }: { title: string; items: Item[] }) {
                 <span className="block truncate text-[13px] text-fg-muted">{it.subtitle}</span>
               </span>
             </button>
+            {tracks[i] && (
+              <RadioButton
+                track={tracks[i]}
+                disabled={!actions}
+                onEcho={onEcho}
+                onClick={playRadio}
+              />
+            )}
             <ActionsMenu actions={actionsFor(tracks, i, title)} label={`More for ${it.title}`} />
           </div>
         ))}

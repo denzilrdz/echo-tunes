@@ -393,14 +393,20 @@ async function answer(method: "GET" | "POST", path: string, body?: unknown): Pro
     case "POST /api/play/played":
       return { status: "ok" };
     case "POST /api/play/echo": {
-      if (b.device === "DEMO0BEDROOM")
-        throw new ApiError("Start something on this Echo by voice first.", 409);
       const n = Array.isArray(b.tracks) ? b.tracks.length : 0;
+      if (b.device === "DEMO0BEDROOM")
+        return { placed: n, ready: true, note: "Ready. Say “Alexa, ask my tunes to continue”." };
+      if (b.mode === "radio")
+        return { placed: n, undo: true, note: "Plays after the current song, then radio." };
       return {
         placed: n,
         note: b.mode === "queue" ? "Added to the end." : "Plays after the current song.",
       };
     }
+    case "POST /api/play/undo":
+      return { note: "Put back what was up next." };
+    case "POST /api/play/clear":
+      return { note: "Demo: on your server this clears the Echo's queue." };
     case "POST /api/play/skip":
       return { cut: 0, note: "Demo: on your server this skips (if turned on)." };
     case "POST /api/history/clear":

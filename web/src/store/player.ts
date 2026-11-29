@@ -31,7 +31,13 @@ export interface PlayerStore {
   setTarget: (id: string) => void;
   setFavourite: (id: string) => void;
   play: (tracks: Track[], source: string, opts?: { radio?: boolean }) => Promise<void>;
-  enqueue: (tracks: Track[], mode: Exclude<QueueMode, "now">, source: string) => Promise<void>;
+  enqueue: (
+    tracks: Track[],
+    mode: Exclude<QueueMode, "now" | "radio">,
+    source: string,
+  ) => Promise<void>;
+  /** Play this song, then radio based on it instead of what was up next. */
+  playRadio: (track: Track) => Promise<void>;
   playAt: (i: number) => Promise<void>;
   removeAt: (i: number) => void;
   toggle: () => void;
@@ -39,6 +45,7 @@ export interface PlayerStore {
   prev: () => void;
   seek: (seconds: number) => void;
   skipEcho: () => Promise<void>;
+  clearEcho: () => Promise<void>;
 }
 
 const EMPTY: PlayerInfo = { actions: false, experimental_skip: false, signed_in: false, echos: [] };
@@ -118,15 +125,32 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
 
   async function queueOnEcho(tracks: Track[], mode: QueueMode, source: string): Promise<void> {
     const echo = targetEcho();
-    const name = echoName(echo ?? { id: s().target, name: "" });
+    const device = s().target;
+    const name = echoName(echo ?? { id: device, name: "" });
     try {
-      const r = await post<{ placed?: number; note?: string }>("/api/play/echo", {
-        device: s().target,
-        mode,
-        source: source.slice(0, 120),
-        tracks: tracks.slice(0, 200).map(plain),
-      });
+      const r = await post<{ placed?: number; note?: string; ready?: boolean; undo?: boolean }>(
+        "/api/play/echo",
+        {
+          device,
+          mode,
+          source: source.slice(0, 120),
+          tracks: tracks.slice(0, 200).map(plain),
+        },
+      );
       const what = tracks.length === 1 ? `“${tracks[0]?.title}”` : `${tracks.length} songs`;
+      if (r.ready) {
+        toast(`${what} is ready on ${name}. Say “Alexa, ask my tunes to continue”.`, {
+          tone: "success",
+        });
+        return;
+      }
+      if (r.undo) {
+        toast(`Up next on ${name}: ${what}, then radio based on it.`, {
+          tone: "success",
+          action: { label: "Undo", run: () => void undoOnEcho(device) },
+        });
+        return;
+      }
       const cur = echo?.current?.title;
       const when =
         mode === "queue"
@@ -140,24 +164,30 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      const idle = err instanceof ApiError && (err.status === 409 || err.status === 404);
-      toast(
-        idle ? `${name} isn't playing echo-tunes. Start it once by voice, or play here.` : msg,
-        {
-          tone: "error",
-          ...(idle
-            ? {
-                action: {
-                  label: "Play here instead",
-                  run: () => {
-                    s().setTarget(BROWSER);
-                    void s().play(tracks, source);
-                  },
+      const gone = err instanceof ApiError && err.status === 404;
+      toast(gone ? `${name} isn't known to echo-tunes yet. Play something on it by voice.` : msg, {
+        tone: "error",
+        ...(gone
+          ? {
+              action: {
+                label: "Play here instead",
+                run: () => {
+                  s().setTarget(BROWSER);
+                  void s().play(tracks, source);
                 },
-              }
-            : {}),
-        },
-      );
+              },
+            }
+          : {}),
+      });
+    }
+  }
+
+  async function undoOnEcho(device: string): Promise<void> {
+    try {
+      const r = await post<{ note: string }>("/api/play/undo", { device });
+      toast(r.note);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), { tone: "error" });
     }
   }
 
@@ -198,6 +228,15 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
       await s().playAt(0);
       const first = tracks[0];
       if (opts.radio && first) void extendWithRadio(first.video_id);
+    },
+
+    playRadio: async (track) => {
+      const source = `Radio after ${track.title}`;
+      if (onEcho()) {
+        if (needActions()) await queueOnEcho([track], "radio", source);
+        return;
+      }
+      await s().play([track], source, { radio: true });
     },
 
     enqueue: async (tracks, mode, source) => {
@@ -295,6 +334,16 @@ export const usePlayer = create<PlayerStore>((set, getState) => {
       if (fake) set({ position: t });
       else if (audio && Number.isFinite(audio.duration)) audio.currentTime = t;
       set({ position: t });
+    },
+
+    clearEcho: async () => {
+      if (!needActions()) return;
+      try {
+        const r = await post<{ note: string }>("/api/play/clear", { device: s().target });
+        toast(r.note);
+      } catch (err) {
+        toast(err instanceof Error ? err.message : String(err), { tone: "error" });
+      }
     },
 
     skipEcho: async () => {

@@ -230,7 +230,7 @@ function EchoCard({ echo, detail }: { echo: EchoSummary; detail: NowDevice | und
       {echo.current && <Progress className="mt-2" position={pos} duration={dur} />}
       {idle && (
         <p className="mt-2 text-[12.5px] text-fg-muted">
-          Start it once by voice: “Alexa, ask my tunes to play …”
+          Pick a song, then say “Alexa, ask my tunes to continue”.
         </p>
       )}
       {next.length > 0 && (
