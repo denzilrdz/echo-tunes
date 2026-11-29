@@ -70,3 +70,8 @@ updates:
       default-days: 7
     commit-message:
       prefix: chore
+    ignore:
+      # The Dockerfile's node stage follows web/.nvmrc and package.json "engines" (Node 24): a
+      # new major only when Node is upgraded everywhere at once, or npm ci refuses (EBADENGINE).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

@@ -132,6 +132,9 @@ events (skill `testing`). `uv run pytest` must pass before every commit; CI also
   `pytest`/`serve`; `hatch_build.py` refuses a wheel or sdist without it.
   `dashboard.page_html()` fills the app name and accent into the placeholders in
   `web/index.html`; keep them.
+- **Node's version lives in four places**: `web/.nvmrc` (CI), `engines` in `web/package.json`
+  (npm enforces it: `engine-strict`), the Dockerfile's `web` stage and the `@types/node` major.
+  Upgrade them together; Dependabot skips Node majors in the Dockerfile and `@types/node`.
 - **The Pages demo is the real build** plus `<meta name="echo-tunes-demo">`, which makes the app
   load `web/src/demo/demo-api.ts` (fake API). It must answer every API call the app makes.
 - **The player can't control an Echo directly**: picks are applied in the reply to the Echo's
