@@ -6,7 +6,7 @@ import { load, save } from "@/lib/storage";
 import { usePlayer } from "@/store/player";
 import { useUi } from "@/store/ui";
 import { Artwork } from "../ui/artwork";
-import { IconButton } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { useShowing } from "./controls";
 import { UpNext } from "./up-next";
 
@@ -52,16 +52,6 @@ export function NowPanel() {
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-[0.12em] text-fg-muted uppercase">
           Now playing · {s.where}
         </h2>
-        {s.onEcho && s.track && (
-          <IconButton
-            label={`Clear what's playing and up next on ${s.where}`}
-            size="sm"
-            disabled={!actions}
-            onClick={() => void clearEcho()}
-          >
-            <CircleStop />
-          </IconButton>
-        )}
         <IconButton label="Hide the Now Playing panel" size="sm" onClick={toggle}>
           <X />
         </IconButton>
@@ -86,6 +76,19 @@ export function NowPanel() {
             {s.track?.artist ?? `Pick something to play on ${s.where}`}
           </div>
         </button>
+        {s.onEcho && s.track && (
+          <div className="mx-5 mt-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!actions}
+              title={`Forget what's playing and up next on ${s.where}`}
+              onClick={() => void clearEcho()}
+            >
+              <CircleStop /> Clear queue
+            </Button>
+          </div>
+        )}
         <div className="mt-5 -mx-1">
           <UpNext showCurrent={false} />
         </div>

@@ -52,7 +52,6 @@ from echo_tunes.sessions import Sessions, session_key
 from echo_tunes.tokens import is_video_id
 
 ID_TAIL = 12  # characters of a device ID shown (and used for names)
-STALE_AFTER = 6 * 3600  # an Echo silent this long is shown as idle
 
 
 def csp(public_origin: str) -> str:
@@ -156,7 +155,7 @@ def _now_entry(
     return {
         "id": sid,
         "name": device_name(names, sid),
-        "playing": bool(st.playing and cur and now - updated < STALE_AFTER),
+        "playing": bool(st.playing and cur and not st.idle(updated, now)),
         "position_ms": position,
         "updated": updated,
         "source": st.source_of(st.index) if cur else "",
@@ -719,8 +718,8 @@ def _player_routes(app: FastAPI, deps: DashboardDeps) -> None:
             if cut:
                 return {"note": "Cleared. The Echo stops in a moment."}
         return {
-            "note": "Cleared. The Echo finishes the song it has, then stops; "
-            "say “Alexa, stop” to stop it now."
+            "note": "Cleared. The Echo finishes what it already has (this song, maybe the "
+            "next), then stops; say “Alexa, stop” to stop it now."
         }
 
     @app.post("/api/play/skip")

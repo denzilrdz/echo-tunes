@@ -25,8 +25,6 @@ log = logging.getLogger(__name__)
 MAX_FAILURES_IN_A_ROW = 3
 # Alexa waits ~8 s for an answer; a playlist or mix takes up to two YouTube Music calls.
 COLLECTION_BUDGET = 7.0
-# An Echo paused this long counts as idle: a song picked on the web starts a new queue there.
-IDLE_AFTER = 6 * 3600  # matches the web app and the dashboard's STALE_AFTER
 UNDO_SECONDS = 15 * 60  # how long "Undo" after "Play + radio" keeps the old queue
 UNDO_DEVICES = 32  # Echos whose old queue is kept for undo at once
 
@@ -524,7 +522,7 @@ class Skill:
             raise ValueError("mode must be next, queue, now or radio")
         async with self._lock_for(device):
             state = self.store.get(device)
-            if state.current is None or self._idle(state):
+            if state.idle(self.store.updated(device), time.time()):
                 return self._ready(device, state, tracks, source)
             if mode == "radio":
                 return self._radio_after(device, state, tracks, source)
@@ -550,12 +548,6 @@ class Skill:
             note += f" The queue is full: {placed} of {wanted} songs fit."
         return {"placed": placed, "note": note}
 
-    @staticmethod
-    def _idle(state: PlayerState) -> bool:
-        """Nothing heard from the Echo for hours: paused long ago, or unplugged mid-song (its
-        ``playing`` is stale then). The web app shows it as idle after as long."""
-        return time.time() - state.since > IDLE_AFTER
-
     def _ready(
         self, device: str, state: PlayerState, tracks: list[Track], source: str
     ) -> dict[str, Any]:
@@ -572,7 +564,9 @@ class Skill:
         first = state.current
         if first is not None:
             self.resolver.warm(first.video_id)
-            self._in_background(self._fill_radio(device, state.rev, state.tracks[-1]))
+            # Radio after the last pick as picked (shuffle on mixes the queue itself).
+            seed = next(t for t in reversed(tracks) if state.position_of(t.video_id) is not None)
+            self._in_background(self._fill_radio(device, state.rev, seed))
         return {
             "placed": len(state.tracks),
             "ready": True,
@@ -616,9 +610,10 @@ class Skill:
                 raise LookupError("Something else was played since, so there's nothing to undo.")
             self._undo.pop(device)
             head: list[Track] = []
-            j = state.position_of(saved.pick)
-            if j is not None and state.enqueued == saved.pick and j != state.index:
-                # The Echo has already lined up the pick: it plays it whatever we do.
+            j = state.position_of(state.enqueued) if state.enqueued else None
+            if j is not None and j > state.index:
+                # The Echo has already lined up a song (the pick, or radio after it): it plays
+                # that whatever we do, so keep it next, or the Echo stops after it.
                 head = [state.tracks[j]]
             state.replace_upcoming(head + saved.upcoming, self.cfg.max_queue)
             back = saved.pending and state.position_of(saved.pending) is not None

@@ -8,6 +8,9 @@ from typing import Any
 
 from echo_tunes.music.catalog import Track
 
+# An Echo not heard from this long is idle: the web shows it so, and a pick starts a new queue.
+IDLE_AFTER = 6 * 3600
+
 
 @dataclass(slots=True)
 class PlayerState:
@@ -36,6 +39,17 @@ class PlayerState:
     # with ENQUEUE, or sent REPLACE_ENQUEUED); "" when it has nothing queued. "Play next" goes
     # after it, and a mode change only swaps it when there is one.
     enqueued: str = ""
+
+    def idle(self, updated: float | None, now: float) -> bool:
+        """Nothing to play, or no request from the Echo for IDLE_AFTER (``updated`` is the
+        store's last write for it), unless the current song could still be playing (a very
+        long video sends no events while it plays)."""
+        cur = self.current
+        if cur is None or updated is None:
+            return True
+        if now - updated <= IDLE_AFTER:
+            return False
+        return not (self.playing and cur.duration and now - self.since < cur.duration)
 
     def source_of(self, index: int) -> str:
         """Why this song is playing, for the history."""

@@ -49,6 +49,14 @@ class StateStore:
                 (self._max_devices,),
             )
 
+    def updated(self, device: str) -> float | None:
+        """When this Echo's state was last written (every request from it writes)."""
+        with self._lock:
+            row = self._db.execute(
+                "SELECT updated FROM players WHERE device=?", (device,)
+            ).fetchone()
+        return float(row[0]) if row else None
+
     def all(self) -> list[tuple[str, PlayerState, float]]:
         """Every known Echo (at most MAX_DEVICES), most recently active first."""
         with self._lock:
