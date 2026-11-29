@@ -472,6 +472,50 @@ async def test_undo_after_the_echo_lined_up_the_pick_keeps_it_next(skill: Skill)
     assert not directives(started)
 
 
+async def test_undo_after_a_new_voice_queue_is_refused(skill: Skill) -> None:
+    """Review: undo within 15 minutes rewrote a queue started by voice after the radio pick."""
+    await start(skill)
+    await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+    await skill.wait_background()
+    resp = await skill.handle(intent("PlayIntent", "something else"))
+    await skill.wait_background()
+    await skill.handle(event("AudioPlayer.PlaybackStarted", tok(directives(resp)[0])))
+    before = [t.video_id for t in skill.store.get(DEVICE).tracks]
+    r = client(skill).post("/api/play/undo", json={"device": SHORT})
+    assert r.status_code == 409 and "nothing to undo" in r.text
+    assert [t.video_id for t in skill.store.get(DEVICE).tracks] == before
+
+
+async def test_play_with_radio_plays_the_pick_next_with_shuffle_on(skill: Skill) -> None:
+    """Review: with shuffle on, the radio fill shuffled the pick in with the radio, so the Echo
+    got a random song first and then jumped."""
+    import random
+
+    first = await start(skill)
+    await skill.handle(intent("AMAZON.ShuffleOnIntent"))
+    for seed in range(20):
+        random.seed(seed)
+        await skill.dashboard_queue(DEVICE, [picked()], "radio", "Radio after Picked")
+        await skill.wait_background()
+        state = skill.store.get(DEVICE)
+        assert state.tracks[state.index + 1].title == "Picked", seed
+        assert len(state.tracks) > state.index + 2, seed  # radio came after it
+    [enq] = directives(await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", first)))
+    assert title(enq) == "Picked"
+
+
+async def test_add_to_queue_on_an_echo_silent_for_hours_starts_a_new_queue(skill: Skill) -> None:
+    """Review: the web said "pick a song, then say continue" for an Echo unplugged mid-song,
+    but the server put the pick into the old queue (its ``playing`` was stale)."""
+    await start(skill)
+    state = skill.store.get(DEVICE)
+    assert state.playing
+    state.since -= 7 * 3600
+    skill.store.put(DEVICE, state)
+    r = await skill.dashboard_queue(DEVICE, [picked()], "queue", "Search")
+    assert r["ready"] and skill.store.get(DEVICE).tracks[0].title == "Picked"
+
+
 async def test_play_with_radio_and_the_endpoint(skill: Skill) -> None:
     c = client(skill)
     await start(skill)

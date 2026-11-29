@@ -59,7 +59,7 @@ based on its last song carries on.
 | "Alexa, **previous**" / "**go back**" | ⏮                           | Previous song                                   |
 | "Alexa, **pause**" / "**stop**"       | ⏸                           | Pauses (remembers the position)                 |
 | "Alexa, **resume**"                   | ▶                           | Continues where it paused                       |
-| "Alexa, ask my tunes to **stop**" / "**clear**" |                   | Stops and clears what's playing and up next     |
+| "Alexa, ask my tunes to **stop**" / "**clear**" |                   | Stops and clears what's playing and up next (*cancel* only pauses) |
 | "Alexa, ask my tunes to **continue**" |                             | Plays what you picked on the web player (or resumes) |
 | "Alexa, **start over**" / "**repeat**" |                            | Restarts the current song                       |
 | "Alexa, **shuffle**" / "**stop shuffling**" |                       | Shuffles the songs after the current one        |

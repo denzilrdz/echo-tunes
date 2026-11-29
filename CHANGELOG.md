@@ -11,7 +11,7 @@ All notable changes to this project are documented here. The format follows
 - **Stop and clear an Echo.** Say *"Alexa, ask my tunes to clear"* (or *"… to stop"*): the
   Echo stops and forgets its now playing and queue. A bare *"Alexa, stop"* still pauses, because
   Alexa sends it to music skills as a pause. Now Playing on the web has a **Clear** button too.
-- **Start an idle Echo from the web.** Pick a song for a cleared Echo (or one paused for hours),
+- **Start an idle Echo from the web.** Pick a song for a cleared Echo (or one idle for hours),
   then say *"Alexa, ask my tunes to continue"*: it plays that song, then a radio based on it.
 - **Play next + radio.** A radio button on every song row plays the song next and replaces
   what's up next with a radio based on it, with **Undo** in the toast. In the browser it starts

@@ -151,14 +151,15 @@ class Skill:
             case "WhatsPlayingIntent":
                 cur = state.current
                 return r.build(f"This is {cur.spoken}." if cur else "Nothing is playing.")
-            case "AMAZON.PauseIntent":
+            case "AMAZON.PauseIntent" | "AMAZON.CancelIntent":
+                # "Cancel" can mean "never mind": it never throws the queue away.
                 return r.build(directives=[r.stop()])
-            case "AMAZON.StopIntent" | "AMAZON.CancelIntent" if _answering(envelope):
-                # "Stop" or "never mind" in reply to a question: just end the conversation.
+            case "AMAZON.StopIntent" if _answering(envelope):
+                # "Stop" in reply to a question: just end the conversation.
                 return r.build()
-            case "AMAZON.StopIntent" | "AMAZON.CancelIntent" | "ClearQueueIntent":
+            case "AMAZON.StopIntent" | "ClearQueueIntent":
                 # A bare "Alexa, stop" arrives as PauseIntent while music plays (Alexa's rule),
-                # so these come from "Alexa, ask my tunes to stop / cancel / clear".
+                # so these come from "Alexa, ask my tunes to stop / clear".
                 return self._clear(envelope, state, device)
             case "AMAZON.ResumeIntent":
                 return self._resume(envelope, state, speak=True)
@@ -238,7 +239,8 @@ class Skill:
                 return
             if seed_last and (not state.tracks or state.tracks[-1].video_id != seed.video_id):
                 return
-            state.extend(radio, self.cfg.max_queue)
+            # The picks before the radio stay in place even with shuffle on.
+            state.extend(radio, self.cfg.max_queue, keep_through=seed.video_id)
             self.store.put(device, state)
             self._warm_next(state)
 
@@ -515,14 +517,14 @@ class Skill:
         ``radio`` is ``now`` that also swaps everything after the pick for radio based on it
         (``dashboard_undo`` puts the old songs back).
 
-        An idle Echo (cleared, or paused for hours) gets a new queue: the picks, then radio.
-        It starts when someone says "Alexa, ask my tunes to continue".
+        An idle Echo (cleared, or not heard from for hours) gets a new queue whatever the
+        mode: the picks, then radio. "Alexa, ask my tunes to continue" starts it.
         """
         if mode not in ("next", "queue", "now", "radio"):
             raise ValueError("mode must be next, queue, now or radio")
         async with self._lock_for(device):
             state = self.store.get(device)
-            if state.current is None or (mode in ("now", "radio") and self._idle(state)):
+            if state.current is None or self._idle(state):
                 return self._ready(device, state, tracks, source)
             if mode == "radio":
                 return self._radio_after(device, state, tracks, source)
@@ -550,7 +552,9 @@ class Skill:
 
     @staticmethod
     def _idle(state: PlayerState) -> bool:
-        return not state.playing and time.time() - state.since > IDLE_AFTER
+        """Nothing heard from the Echo for hours: paused long ago, or unplugged mid-song (its
+        ``playing`` is stale then). The web app shows it as idle after as long."""
+        return time.time() - state.since > IDLE_AFTER
 
     def _ready(
         self, device: str, state: PlayerState, tracks: list[Track], source: str
@@ -578,7 +582,7 @@ class Skill:
     def _radio_after(
         self, device: str, state: PlayerState, tracks: list[Track], source: str
     ) -> dict[str, Any]:
-        """Play the picks after the current song, then radio based on the first of them,
+        """Play the picks after the current song, then radio based on the last of them,
         instead of what was up next."""
         cur = state.current
         assert cur is not None
@@ -587,7 +591,7 @@ class Skill:
             raise ValueError("That song is already playing.")
         old_pending = state.pending
         removed = state.replace_upcoming(picks, self.cfg.max_queue)
-        self._undo.set(device, _Undo(removed, picks[0].video_id, old_pending))
+        self._undo.set(device, _Undo(removed, picks[0].video_id, old_pending, state.rev))
         state.pending = picks[0].video_id
         state.source = source
         self.store.put(device, state)
@@ -607,6 +611,9 @@ class Skill:
             cur = state.current
             if saved is None or cur is None:
                 raise LookupError("There's nothing to undo.")
+            if saved.rev != state.rev:  # a new queue was started since (voice, or a clear)
+                self._undo.pop(device)
+                raise LookupError("Something else was played since, so there's nothing to undo.")
             self._undo.pop(device)
             head: list[Track] = []
             j = state.position_of(saved.pick)
@@ -740,6 +747,7 @@ class _Undo:
     upcoming: list[Track]  # what was after the current song
     pick: str  # the song "Play + radio" put next
     pending: str  # the earlier pick it replaced, if any
+    rev: int  # the queue it applies to: a newer queue can't be undone into
 
 
 def _answering(envelope: dict[str, Any]) -> bool:

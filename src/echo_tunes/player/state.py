@@ -140,8 +140,12 @@ class PlayerState:
         j = self.position_of(self.enqueued) if self.enqueued else None
         return j + 1 if j is not None and j > self.index else self.index + 1
 
-    def extend(self, tracks: list[Track], max_len: int) -> int:
-        """Append unseen tracks; drop played ones from the front if over max_len."""
+    def extend(self, tracks: list[Track], max_len: int, *, keep_through: str = "") -> int:
+        """Append unseen tracks; drop played ones from the front if over max_len.
+
+        With shuffle on, new songs are mixed into what's still to come, but never before
+        ``keep_through`` (a song picked to play next) or anything ahead of it.
+        """
         known = {t.video_id for t in self.tracks}
         added: list[Track] = []
         for t in tracks:
@@ -151,6 +155,9 @@ class PlayerState:
         if self.shuffle and added:
             # Shuffle on: new songs (e.g. radio) are mixed into what's still to come.
             start = self._upcoming_from()
+            pinned = self.position_of(keep_through) if keep_through else None
+            if pinned is not None:
+                start = max(start, pinned + 1)
             rest = self.tracks[start:] + added
             random.shuffle(rest)
             self.tracks[start:] = rest

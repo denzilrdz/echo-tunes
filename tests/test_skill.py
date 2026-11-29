@@ -514,7 +514,7 @@ async def test_ask_my_tunes_to_stop_clears_the_echo(skill: Skill) -> None:
     token = directives(resp)[0]["audioItem"]["stream"]["token"]
     await skill.handle(event("AudioPlayer.PlaybackStarted", token))
     await skill.handle(event("AudioPlayer.PlaybackNearlyFinished", token))
-    for name in ("AMAZON.StopIntent", "AMAZON.CancelIntent", "ClearQueueIntent"):
+    for name in ("AMAZON.StopIntent", "ClearQueueIntent"):
         resp = await skill.handle(intent(name))
         [clear] = directives(resp)
         assert clear == {"type": "AudioPlayer.ClearQueue", "clearBehavior": "CLEAR_ALL"}, name
@@ -542,12 +542,23 @@ async def test_bare_stop_is_a_pause_and_keeps_the_queue(skill: Skill) -> None:
     assert len(skill.store.get(DEVICE).tracks) == 10
 
 
-async def test_cancel_in_reply_to_a_question_keeps_the_queue(skill: Skill) -> None:
-    """ "Alexa, open my tunes" -> "What would you like to play?" -> "cancel" means never mind."""
+async def test_stop_in_reply_to_a_question_keeps_the_queue(skill: Skill) -> None:
+    """ "Alexa, open my tunes" -> "What would you like to play?" -> "stop" means never mind."""
     await start(skill)
     await skill.handle(envelope({"type": "LaunchRequest"}))
-    answer = intent("AMAZON.CancelIntent")
+    answer = intent("AMAZON.StopIntent")
     answer["session"] = {"new": False}
     resp = await skill.handle(answer)
     assert not directives(resp)
+    assert len(skill.store.get(DEVICE).tracks) == 10
+
+
+async def test_cancel_only_pauses(skill: Skill) -> None:
+    """Review: a bare "Alexa, cancel" reaching the skill as CancelIntent must not wipe the queue
+    ("cancel" often means never mind); only "stop" and "clear" do."""
+    resp = await start(skill)
+    token = directives(resp)[0]["audioItem"]["stream"]["token"]
+    await skill.handle(event("AudioPlayer.PlaybackStarted", token))
+    [stop] = directives(await skill.handle(intent("AMAZON.CancelIntent")))
+    assert stop["type"] == "AudioPlayer.Stop"
     assert len(skill.store.get(DEVICE).tracks) == 10

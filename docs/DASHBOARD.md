@@ -69,7 +69,7 @@ with the reason ("Say 'Alexa, pause'").
 | **+** (Add to queue) | At the end of the queue. |
 | **📻 Play next + radio** (the radio button on every song row) | Plays the song after the current one, then a radio based on it, **instead of** what was up next. The toast has **Undo** (for 15 minutes), which puts the old up next back. |
 
-**An idle Echo** (cleared, or paused for more than six hours) gets a new queue instead: the song
+**An idle Echo** (cleared, or not heard from for six hours) gets a new queue instead: the song
 you pick, then a radio based on it. A web page can't wake an Echo, so the toast says how to start
 it: *"Alexa, ask my tunes to continue"*. The Echo has to have played echo-tunes once (by voice)
 to be listed. Pause, resume and previous stay with your voice and the Echo's buttons.
