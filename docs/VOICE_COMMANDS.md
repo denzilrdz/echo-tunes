@@ -59,10 +59,17 @@ based on its last song carries on.
 | "Alexa, **previous**" / "**go back**" | ⏮                           | Previous song                                   |
 | "Alexa, **pause**" / "**stop**"       | ⏸                           | Pauses (remembers the position)                 |
 | "Alexa, **resume**"                   | ▶                           | Continues where it paused                       |
+| "Alexa, ask my tunes to **stop**" / "**clear**" |                   | Stops and clears what's playing and up next     |
+| "Alexa, ask my tunes to **continue**" |                             | Plays what you picked on the web player (or resumes) |
 | "Alexa, **start over**" / "**repeat**" |                            | Restarts the current song                       |
 | "Alexa, **shuffle**" / "**stop shuffling**" |                       | Shuffles the songs after the current one        |
 | "Alexa, **loop**" / "**stop looping**" |                            | Repeats the whole queue instead of adding radio |
 | "Alexa, ask my tunes **what's playing**" |                        | Says the song and artist (a short title)        |
+
+A bare "Alexa, stop" only pauses: while music plays, Alexa hands it to the skill as a pause, so
+"resume" still works. To clear the Echo, say *"Alexa, ask my tunes to clear"* (or *"… to stop"*).
+Then pick a song on the web player and say *"Alexa, ask my tunes to continue"*: it plays that
+song, followed by a radio based on it.
 
 ## Tips
 
