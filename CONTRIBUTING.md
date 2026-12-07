@@ -86,5 +86,7 @@ Workflows from first-time contributors run after a maintainer approves them.
 ## Releasing (maintainers)
 
 1. Move `[Unreleased]` in `CHANGELOG.md` to the new version and update `version` in `pyproject.toml`.
-2. Commit, then tag: `git tag -s v0.2.0 -m v0.2.0 && git push origin main v0.2.0`.
+2. Open a pull request with those changes and squash-merge it (`main` takes no direct
+   pushes). Then tag the merge commit on the updated `main`:
+   `git tag -s v0.2.0 -m v0.2.0 && git push origin v0.2.0`.
 3. The release workflow publishes `ghcr.io/denzilrdz/echo-tunes:<version>` for amd64 and arm64.
