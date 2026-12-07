@@ -53,24 +53,24 @@ no Amazon password.
 
 ## Highlights
 
-| Feature                       | What you get                                                                                                                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One container**             | A single Docker image (amd64 and arm64: PCs, cloud servers, Raspberry Pi). No AWS Lambda, no database server.                                                                                     |
-| **No Amazon password**        | You create a private skill in the free Alexa developer console. echo-tunes never sees your Amazon login.                                                                                          |
-| **Your own music**            | Optional Google sign-in: "play my liked songs", your playlists, your mixes, "like this song".                                                                                                     |
-| **All of YouTube too**        | "Play … on YouTube" searches all of YouTube (covers, live sets, talks) instead of just YouTube Music. No API key.                                                                                 |
-| **Endless radio**             | Every song starts a YouTube Music radio, and the queue tops itself up so the music doesn't stop.                                                                                                  |
-| **Fast song changes**         | The next song's audio is prepared while the current one plays.                                                                                                                                    |
-| **Runs anywhere**             | Any Docker host: a cloud server with a public IP, or a home server behind a tunnel. No vendor lock-in; ready examples for Caddy, Cloudflare Tunnel and Tailscale Funnel.                          |
-| **Secure by default**         | Every request's Amazon signature and your skill ID are checked; audio links are signed and expire.                                                                                                |
-| **Flat memory**               | Bounded caches, streamed audio and recycled worker processes: memory doesn't creep up over weeks of uptime.                                                                                       |
-| **Web player**                | Search songs, albums, artists, playlists and all of YouTube; browse charts, moods and your library. Play in the browser or queue on an Echo. [Demo](https://denzilrdz.github.io/echo-tunes/demo/) |
-| **Your favourite speaker**    | Pick where music plays (an Echo or this phone) once; it's selected every time you open the app, and one tap switches it.                                                                          |
-| **Phone app**                 | Install the dashboard from your browser (it's a PWA): own icon, full screen, lock-screen controls, sign in once per device. Name, colour and icon are settings.                                   |
-| **Private dashboard**         | Now playing and up next per Echo, 15-day play history (clear it any time), stats, a setup checklist and a "test play" button.                                                                     |
-| **Bring your own monitoring** | Prometheus `/metrics`, a JSON health check for Uptime Kuma, and a JSON API for Home Assistant, with an API token for scripts.                                                                     |
-| **Self-checking**             | `echo-tunes doctor` checks configuration, YouTube access and your public address in one go.                                                                                                       |
-| **Kept up to date**           | A daily job picks up new yt-dlp releases, so YouTube changes are fixed quickly.                                                                                                                   |
+| Feature                | What you get                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **One container**      | A single Docker image (amd64 and arm64: PCs, cloud servers, Raspberry Pi). No AWS Lambda, no database server.     |
+| **No Amazon password** | You create a private skill in the free Alexa developer console. echo-tunes never sees your Amazon login.          |
+| **Your own music**     | Optional Google sign-in: "play my liked songs", your playlists, your mixes, "like this song".         |
+| **All of YouTube too** | "Play … on YouTube" searches all of YouTube (covers, live sets, talks) instead of just YouTube Music. No API key. |
+| **Endless radio**      | Every song starts a YouTube Music radio, and the queue tops itself up so the music doesn't stop.                  |
+| **Fast song changes**  | The next song's audio is prepared while the current one plays.                                                   |
+| **Runs anywhere**      | Any Docker host: a cloud server with a public IP, or a home server behind a tunnel. No vendor lock-in; ready examples for Caddy, Cloudflare Tunnel and Tailscale Funnel. |
+| **Secure by default**  | Every request's Amazon signature and your skill ID are checked; audio links are signed and expire.                |
+| **Flat memory**        | Bounded caches, streamed audio and recycled worker processes: memory doesn't creep up over weeks of uptime.       |
+| **Web player**         | Search songs, albums, artists, playlists and all of YouTube; browse charts, moods and your library. Play in the browser or queue on an Echo. [Demo](https://denzilrdz.github.io/echo-tunes/demo/) |
+| **Your favourite speaker** | Pick where music plays (an Echo or this phone) once; it's selected every time you open the app, and one tap switches it. |
+| **Phone app**          | Install the dashboard from your browser (it's a PWA): own icon, full screen, lock-screen controls, sign in once per device. Name, colour and icon are settings. |
+| **Private dashboard**  | Now playing and up next per Echo, 15-day play history (clear it any time), stats, a setup checklist and a "test play" button. |
+| **Bring your own monitoring** | Prometheus `/metrics`, a JSON health check for Uptime Kuma, and a JSON API for Home Assistant, with an API token for scripts. |
+| **Self-checking**      | `echo-tunes doctor` checks configuration, YouTube access and your public address in one go.                      |
+| **Kept up to date**    | A daily job picks up new yt-dlp releases, so YouTube changes are fixed quickly.                                  |
 
 > [!NOTE]
 > **Early release.** Tested against real YouTube: voice playback, radio, queue top-up, next and
@@ -131,17 +131,17 @@ docker compose up -d
 Then give it a public HTTPS address. Alexa only needs `https://<your-address>/alexa` with a
 trusted certificate; pick whichever fits ([details](docs/PUBLIC_HTTPS.md)):
 
-| Your server                                 | Ready-made setup                                  | Open ports? |
-| ------------------------------------------- | ------------------------------------------------- | ----------- |
-| Cloud server with a public IP (VPS, EC2...) | [Caddy](examples/caddy) (automatic Let's Encrypt) | 80, 443     |
-| Home server, domain on Cloudflare           | [Cloudflare Tunnel](examples/cloudflare-tunnel)   | None        |
-| Home server, uses Tailscale                 | [Tailscale Funnel](examples/tailscale-funnel)     | None        |
-| Already run nginx, Traefik or Caddy         | Proxy your HTTPS site to `127.0.0.1:8080`         | Yours       |
+| Your server | Ready-made setup | Open ports? |
+| --- | --- | --- |
+| Cloud server with a public IP (VPS, EC2...) | [Caddy](examples/caddy) (automatic Let's Encrypt) | 80, 443 |
+| Home server, domain on Cloudflare | [Cloudflare Tunnel](examples/cloudflare-tunnel) | None |
+| Home server, uses Tailscale | [Tailscale Funnel](examples/tailscale-funnel) | None |
+| Already run nginx, Traefik or Caddy | Proxy your HTTPS site to `127.0.0.1:8080` | Yours |
 
 Each example folder replaces `compose.yaml` above with one that includes the HTTPS part.
 
 **2. Create your private skill** in the [Alexa developer console](https://developer.amazon.com/alexa/console/ask):
-_Create skill_ → name **echo tunes** → _Music & Audio_ → _Custom_ model → _Provision your own_ hosting.
+*Create skill* → name **echo tunes** → *Music & Audio* → *Custom* model → *Provision your own* hosting.
 Paste the voice model from [`skill-package/`](skill-package/interactionModels/custom) into the
 JSON editor, switch on the **Audio Player** interface, and set the endpoint to
 `https://<your-public-address>/alexa`.
@@ -153,11 +153,11 @@ docker compose up -d
 docker compose exec echo-tunes echo-tunes doctor
 ```
 
-**4. Enable testing** (the skill's _Test_ tab → _Development_) and say:
-_"Alexa, ask my tunes to play Tum Hi Ho."_ Or _"Alexa, open my tunes"_, then just the song
+**4. Enable testing** (the skill's *Test* tab → *Development*) and say:
+*"Alexa, ask my tunes to play Tum Hi Ho."* Or *"Alexa, open my tunes"*, then just the song
 name. More in [docs/VOICE_COMMANDS.md](docs/VOICE_COMMANDS.md).
 
-**5. Optional: sign in** so you can say _"play my liked songs"_ or _"play my playlist Road Trip"_:
+**5. Optional: sign in** so you can say *"play my liked songs"* or *"play my playlist Road Trip"*:
 
 ```bash
 docker compose exec -it echo-tunes echo-tunes login
@@ -201,38 +201,38 @@ More detail, including why audio is relayed and how memory is kept flat, is in
 
 All settings are environment variables (or a `.env` file). Only the first two are required.
 
-| Variable                               | Default      | Meaning                                                                                                                                   |
-| -------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `ECHO_TUNES_PUBLIC_URL`                | (required)   | Public HTTPS address of this server, e.g. `https://music.example.com`.                                                                    |
-| `ECHO_TUNES_SKILL_IDS`                 | (required)   | Your skill ID(s), comma-separated. Requests for other skills are refused.                                                                 |
-| `ECHO_TUNES_LOCATION`                  | (empty)      | Two-letter country for search results: `US`, `GB`, `IN`, ... (any case; one YouTube Music supports).                                      |
-| `ECHO_TUNES_LANGUAGE`                  | `en`         | Language for song and artist names: `en`, `de`, `es`, `fr`, `hi`, `ja`, `zh_CN`, ... (not `en-US`).                                       |
-| `ECHO_TUNES_RADIO_LENGTH`              | `25`         | Songs a radio adds at a time (5 to 50).                                                                                                   |
-| `ECHO_TUNES_MAX_QUEUE`                 | `200`        | Longest queue kept per Echo (20 to 1000); played songs are dropped first.                                                                 |
-| `ECHO_TUNES_GOOGLE_CLIENT_ID`          | (none)       | OAuth client for `echo-tunes login` (or type it in at login).                                                                             |
-| `ECHO_TUNES_GOOGLE_CLIENT_SECRET`      | (none)       | Its secret.                                                                                                                               |
-| `ECHO_TUNES_SEND_HISTORY`              | `false`      | When signed in, add played songs to your YouTube history.                                                                                 |
-| `ECHO_TUNES_YTDLP_COOKIES`             | (none)       | Path to a `cookies.txt` for yt-dlp, if YouTube blocks your server (must exist).                                                           |
-| `ECHO_TUNES_RESOLVER_WORKERS`          | `2`          | Parallel workers that prepare audio links (1 to 8).                                                                                       |
-| `ECHO_TUNES_RESOLVER_TASKS_PER_WORKER` | `25`         | Songs a worker prepares before a fresh one replaces it (1 to 1000; frees memory).                                                         |
-| `ECHO_TUNES_STREAM_LINK_TTL_HOURS`     | `12`         | How long an audio link given to the Echo stays valid (1 to 48).                                                                           |
-| `ECHO_TUNES_DASHBOARD_PORT`            | `8081`       | Private dashboard, `/metrics` and JSON API (`0` = off). Never publish it.                                                                 |
-| `ECHO_TUNES_DASHBOARD_HOST`            | `127.0.0.1`  | Address the dashboard listens on (`0.0.0.0` in the Docker image, so its port can be published privately).                                 |
-| `ECHO_TUNES_DASHBOARD_HOSTS`           | (none)       | Extra host names you open the dashboard by, comma-separated, no port (e.g. `music-dash.lan`).                                             |
-| `ECHO_TUNES_DASHBOARD_PASSWORD`        | (none)       | Password for the dashboard (user `admin`); needed to play, queue and clear history from it.                                               |
-| `ECHO_TUNES_DASHBOARD_GOOGLE_EMAILS`   | (none)       | Google accounts that may also sign in to the dashboard, comma-separated. Needs the password and the OAuth client from `echo-tunes login`. |
-| `ECHO_TUNES_DASHBOARD_SESSION_DAYS`    | `180`        | Days a phone or browser stays signed in to the dashboard (`0` = until you sign out).                                                      |
-| `ECHO_TUNES_DASHBOARD_API_TOKEN`       | (none)       | Bearer token (32+ random characters) for monitors and scripts; skips the password checks ([how](docs/MONITORING.md)).                     |
-| `ECHO_TUNES_HISTORY_DAYS`              | `15`         | Days of play history to keep (`0` = keep none; up to 3650).                                                                               |
-| `ECHO_TUNES_DEVICE_NAMES`              | (none)       | Friendly Echo names: `LIVINGROOM01=Living room,…` ([how](docs/DASHBOARD.md#naming-your-echos)).                                           |
-| `ECHO_TUNES_EXPERIMENTAL_SKIP`         | `false`      | Let the player try to skip the song playing on an Echo ([how it works](docs/DASHBOARD.md#where-music-plays)).                             |
-| `ECHO_TUNES_APP_NAME`                  | `echo-tunes` | Name of the installed phone app.                                                                                                          |
-| `ECHO_TUNES_APP_COLOR`                 | (violet)     | Its accent colour (`#rrggbb`); the title bar follows the app's theme.                                                                     |
-| `ECHO_TUNES_APP_ICON`                  | (built in)   | Your own square PNG icon for it, e.g. `/data/icon.png`.                                                                                   |
-| `ECHO_TUNES_LOG_LEVEL`                 | `info`       | `debug`, `info`, `warning`, `error` or `critical`.                                                                                        |
-| `ECHO_TUNES_PORT`                      | `8080`       | Public port (Alexa and the Echo's audio).                                                                                                 |
-| `ECHO_TUNES_HOST`                      | `0.0.0.0`    | Address the public port listens on.                                                                                                       |
-| `ECHO_TUNES_DATA_DIR`                  | `./data`     | Where everything is stored (`/data` in the Docker image).                                                                                 |
+| Variable                               | Default    | Meaning                                                                     |
+| -------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| `ECHO_TUNES_PUBLIC_URL`                | (required) | Public HTTPS address of this server, e.g. `https://music.example.com`.      |
+| `ECHO_TUNES_SKILL_IDS`                 | (required) | Your skill ID(s), comma-separated. Requests for other skills are refused.   |
+| `ECHO_TUNES_LOCATION`                  | (empty)    | Two-letter country for search results: `US`, `GB`, `IN`, ... (any case; one YouTube Music supports). |
+| `ECHO_TUNES_LANGUAGE`                  | `en`       | Language for song and artist names: `en`, `de`, `es`, `fr`, `hi`, `ja`, `zh_CN`, ... (not `en-US`). |
+| `ECHO_TUNES_RADIO_LENGTH`              | `25`       | Songs a radio adds at a time (5 to 50).                                     |
+| `ECHO_TUNES_MAX_QUEUE`                 | `200`      | Longest queue kept per Echo (20 to 1000); played songs are dropped first.   |
+| `ECHO_TUNES_GOOGLE_CLIENT_ID`          | (none)     | OAuth client for `echo-tunes login` (or type it in at login).               |
+| `ECHO_TUNES_GOOGLE_CLIENT_SECRET`      | (none)     | Its secret.                                                                 |
+| `ECHO_TUNES_SEND_HISTORY`              | `false`    | When signed in, add played songs to your YouTube history.                   |
+| `ECHO_TUNES_YTDLP_COOKIES`             | (none)     | Path to a `cookies.txt` for yt-dlp, if YouTube blocks your server (must exist). |
+| `ECHO_TUNES_RESOLVER_WORKERS`          | `2`        | Parallel workers that prepare audio links (1 to 8).                         |
+| `ECHO_TUNES_RESOLVER_TASKS_PER_WORKER` | `25`       | Songs a worker prepares before a fresh one replaces it (1 to 1000; frees memory). |
+| `ECHO_TUNES_STREAM_LINK_TTL_HOURS`     | `12`       | How long an audio link given to the Echo stays valid (1 to 48).             |
+| `ECHO_TUNES_DASHBOARD_PORT`            | `8081`     | Private dashboard, `/metrics` and JSON API (`0` = off). Never publish it. |
+| `ECHO_TUNES_DASHBOARD_HOST`            | `127.0.0.1` | Address the dashboard listens on (`0.0.0.0` in the Docker image, so its port can be published privately). |
+| `ECHO_TUNES_DASHBOARD_HOSTS`           | (none)     | Extra host names you open the dashboard by, comma-separated, no port (e.g. `music-dash.lan`). |
+| `ECHO_TUNES_DASHBOARD_PASSWORD`        | (none)     | Password for the dashboard (user `admin`); needed to play, queue and clear history from it. |
+| `ECHO_TUNES_DASHBOARD_GOOGLE_EMAILS`   | (none)     | Google accounts that may also sign in to the dashboard, comma-separated. Needs the password and the OAuth client from `echo-tunes login`. |
+| `ECHO_TUNES_DASHBOARD_SESSION_DAYS`    | `180`      | Days a phone or browser stays signed in to the dashboard (`0` = until you sign out). |
+| `ECHO_TUNES_DASHBOARD_API_TOKEN`       | (none)     | Bearer token (32+ random characters) for monitors and scripts; skips the password checks ([how](docs/MONITORING.md)). |
+| `ECHO_TUNES_HISTORY_DAYS`              | `15`       | Days of play history to keep (`0` = keep none; up to 3650).                 |
+| `ECHO_TUNES_DEVICE_NAMES`              | (none)     | Friendly Echo names: `LIVINGROOM01=Living room,…` ([how](docs/DASHBOARD.md#naming-your-echos)). |
+| `ECHO_TUNES_EXPERIMENTAL_SKIP`         | `false`    | Let the player try to skip the song playing on an Echo ([how it works](docs/DASHBOARD.md#where-music-plays)). |
+| `ECHO_TUNES_APP_NAME`                  | `echo-tunes` | Name of the installed phone app.                                          |
+| `ECHO_TUNES_APP_COLOR`                 | (violet)   | Its accent colour (`#rrggbb`); the title bar follows the app's theme.         |
+| `ECHO_TUNES_APP_ICON`                  | (built in) | Your own square PNG icon for it, e.g. `/data/icon.png`.                     |
+| `ECHO_TUNES_LOG_LEVEL`                 | `info`     | `debug`, `info`, `warning`, `error` or `critical`.                          |
+| `ECHO_TUNES_PORT`                      | `8080`     | Public port (Alexa and the Echo's audio).                                   |
+| `ECHO_TUNES_HOST`                      | `0.0.0.0`  | Address the public port listens on.                                         |
+| `ECHO_TUNES_DATA_DIR`                  | `./data`   | Where everything is stored (`/data` in the Docker image).                   |
 
 Data (player queues, history, the key that signs audio links, your sign-in token, yt-dlp's
 cache) lives in the data folder (`/data` in Docker); back it up and keep it private. Files are
