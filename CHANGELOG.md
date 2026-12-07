@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The project earned the OpenSSF Best Practices passing badge (README, `SECURITY.md`).
+
 ### Changed
 
 - The built web app (`src/echo_tunes/web/dist`) is no longer committed: CI, the Docker image and
@@ -17,11 +21,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Stop and clear an Echo.** Say *"Alexa, ask my tunes to clear"* (or *"… to stop"*): the
-  Echo stops and forgets its now playing and queue. A bare *"Alexa, stop"* still pauses, because
+- **Stop and clear an Echo.** Say _"Alexa, ask my tunes to clear"_ (or _"… to stop"_): the
+  Echo stops and forgets its now playing and queue. A bare _"Alexa, stop"_ still pauses, because
   Alexa sends it to music skills as a pause. Now Playing on the web has a **Clear** button too.
 - **Start an idle Echo from the web.** Pick a song for a cleared Echo (or one idle for hours),
-  then say *"Alexa, ask my tunes to continue"*: it plays that song, then a radio based on it.
+  then say _"Alexa, ask my tunes to continue"_: it plays that song, then a radio based on it.
 - **Play next + radio.** A radio button on every song row plays the song next and replaces
   what's up next with a radio based on it, with **Undo** in the toast. In the browser it starts
   a radio as before. On an Echo, "Start radio" in the ⋯ menu used to only queue the song.
@@ -41,8 +45,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Play anything on YouTube, not just YouTube Music.** Say *"Alexa, ask my tunes to play
-  Kesariya on YouTube"* (or *"search YouTube for …"*) to play the top YouTube result: covers,
+- **Play anything on YouTube, not just YouTube Music.** Say _"Alexa, ask my tunes to play
+  Kesariya on YouTube"_ (or _"search YouTube for …"_) to play the top YouTube result: covers,
   live sets, fan cams, talks and podcasts. Plain "play …" still searches YouTube Music. Search
   runs in the yt-dlp worker processes, so it needs no API key. Live streams are skipped because
   the Echo can't play them. **Update the voice model in the Alexa developer console** (Build →
@@ -77,13 +81,13 @@ API token (`ECHO_TUNES_DASHBOARD_API_TOKEN`).
 ### Added
 
 - **A new web player**, designed for phones first: Home, Search, Library and Devices tabs, a
-  mini-player that opens a full-screen *Now Playing* coloured by the cover art, album,
+  mini-player that opens a full-screen _Now Playing_ coloured by the cover art, album,
   playlist and artist pages, a ⋯ menu (and right-click) on every song, light and dark themes,
-  and the administration (Status, Stats, History, Setup, Settings) under *Server*.
+  and the administration (Status, Stats, History, Setup, Settings) under _Server_.
 - **A favourite device.** The first time you open it, the app asks where music should play
-  (this phone or one of your Echos) and selects that every time; *Playing on Living room* is
-  always shown and one tap switches. On an Echo, buttons say *Play next*, pause and previous
-  say why they're off, and an idle Echo offers *Play here instead*.
+  (this phone or one of your Echos) and selects that every time; _Playing on Living room_ is
+  always shown and one tap switches. On an Echo, buttons say _Play next_, pause and previous
+  say why they're off, and an idle Echo offers _Play here instead_.
 - When the server can't be reached at all (away from home, or a phone's own "Private DNS"
   skipping your network's DNS), the app says so with what to check, keeps what's on screen,
   turns playing off and tries again by itself until the server answers.
@@ -93,7 +97,7 @@ API token (`ECHO_TUNES_DASHBOARD_API_TOKEN`).
 - `ECHO_TUNES_DASHBOARD_API_TOKEN`: a bearer token for monitors and scripts (Uptime Kuma,
   Prometheus, Home Assistant). It skips the password checks, so wrong passwords sent by
   someone on your network can no longer make monitors or your own sign-in fail with "busy".
-- *Sign out everywhere*: `POST /api/logout/all` ends every signed-in browser's session.
+- _Sign out everywhere_: `POST /api/logout/all` ends every signed-in browser's session.
 - Songs played in the web player show as "Web player" in the history and stats, and can be
   filtered (`device=browser`).
 
@@ -117,7 +121,7 @@ API token (`ECHO_TUNES_DASHBOARD_API_TOKEN`).
   what was sent. A huge upload could use gigabytes of memory and take the Alexa side down too.
 - Sign-in cookies are signed with a secret kept in the data folder (`session.key`), not the
   password, so a stolen cookie can't be used to guess the password. Each sign-in gets its own
-  session: *Sign out* really ends it (a copied cookie stops working), and lowering
+  session: _Sign out_ really ends it (a copied cookie stops working), and lowering
   `ECHO_TUNES_DASHBOARD_SESSION_DAYS` shortens sessions already signed in.
 - Password checks take the same time whatever the length of the password tried.
 - `/alexa`: the cheap checks (skill ID, timestamp) run before any certificate download, at
@@ -133,9 +137,9 @@ API token (`ECHO_TUNES_DASHBOARD_API_TOKEN`).
 
 ### Fixed
 
-- **Player → Echo:** *Next* now plays right after the song the Echo has already lined up;
+- **Player → Echo:** _Next_ now plays right after the song the Echo has already lined up;
   before, it was put in front of that song and skipped when it started.
-- An old *Play* pick from the dashboard no longer takes over a later voice request ("play my
+- An old _Play_ pick from the dashboard no longer takes over a later voice request ("play my
   liked songs", next, previous, start over). Resuming after a pause plays a pick made while
   paused, and a picked song that fails is skipped instead of retried.
 - Saying "shuffle" or "loop" early in a song no longer lines up two songs.
@@ -144,7 +148,7 @@ API token (`ECHO_TUNES_DASHBOARD_API_TOKEN`).
 - Songs added from the dashboard while shuffle is on keep your original order for when you
   turn shuffle off.
 - A queued song that fails no longer shows the Echo as stopped while it keeps playing.
-- *Add to queue* on a full queue says how many songs fit instead of claiming all were added.
+- _Add to queue_ on a full queue says how many songs fit instead of claiming all were added.
 - Playlists and mixes answer within Alexa's time limit, with an apology when YouTube Music is
   slow, instead of failing silently.
 - A lower-case or unsupported `ECHO_TUNES_LOCATION` or `ECHO_TUNES_LANGUAGE` (e.g. `in`,
@@ -172,8 +176,8 @@ A web player, and the dashboard becomes an app you can install on your phone.
 - **Web player** (new first tab): search songs, albums, artists and playlists; browse quick
   picks, your mixes and library (when signed in), trending charts, top artists, and moods &
   genres. Play in the browser with a queue, radio that keeps going, media keys and lock-screen
-  controls, or pick an Echo under *Play on* to queue songs there (*Play*, *Next*, *Add to
-  queue*, *Radio*). Songs picked for an Echo play after the current song: Alexa only lets a
+  controls, or pick an Echo under _Play on_ to queue songs there (_Play_, _Next_, _Add to
+  queue_, _Radio_). Songs picked for an Echo play after the current song: Alexa only lets a
   skill change playback when the Echo checks in.
 - `ECHO_TUNES_EXPERIMENTAL_SKIP`: let the player try to skip the song playing on an Echo by
   cutting its audio stream (works only while the Echo is still downloading it; off by default).
@@ -223,7 +227,7 @@ Fixes from a full review of 0.2.1.
   and in total (24), clients that stop reading are dropped after 30 s, start-up probes have
   their own connection pool, and the public port no longer writes stream links to its log.
 - A YouTube link that expires part-way through a song is refreshed and the song continues.
-- When the song queued *next* fails to load, the playing song is no longer cut off; when the
+- When the song queued _next_ fails to load, the playing song is no longer cut off; when the
   last song fails, the radio is extended.
 - "Play my second mix" (and other mix synonyms) play the right mix.
 - "Resume" after a song ended plays the next song instead of the last second of the old one.

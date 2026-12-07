@@ -26,6 +26,13 @@ In scope: Alexa request verification (`src/echo_tunes/alexa/verify.py`), stream 
 Out of scope: vulnerabilities in yt-dlp, ytmusicapi, Deno or your HTTPS front end (report those
 upstream), and YouTube refusing to serve audio.
 
+## How the code is checked
+
+CodeQL and ruff's security rules scan every change, the code that reads untrusted input is
+fuzzed with Atheris ([fuzz/](fuzz/)), the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/denzilrdz/echo-tunes)
+tracks the project's security practices, and the project holds the
+[OpenSSF Best Practices passing badge](https://www.bestpractices.dev/projects/17653).
+
 ## Design notes
 
 How requests are verified, how stream links are signed and how the container is hardened is
