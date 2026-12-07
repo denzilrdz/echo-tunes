@@ -10,6 +10,7 @@ no Amazon password.
 [![release](https://img.shields.io/github/v/release/denzilrdz/echo-tunes?include_prereleases&sort=semver)](https://github.com/denzilrdz/echo-tunes/releases)
 [![image: amd64 + arm64](https://img.shields.io/badge/image-amd64%20%7C%20arm64-2496ed)](https://github.com/denzilrdz/echo-tunes/pkgs/container/echo-tunes)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/denzilrdz/echo-tunes/badge)](https://scorecard.dev/viewer/?uri=github.com/denzilrdz/echo-tunes)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17653/badge)](https://www.bestpractices.dev/projects/17653)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [**Try the dashboard demo**](https://denzilrdz.github.io/echo-tunes/) ·

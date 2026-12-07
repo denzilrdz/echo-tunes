@@ -72,6 +72,9 @@ description: Security rules for echo-tunes. Use before merging anything that tou
 - [ ] `yt-dlp.yml`: artifacts that a privileged job uses are uploaded *before* untrusted code
       runs in the unprivileged job.
 - [ ] zizmor (auditor) and actionlint clean.
+- [ ] A change to how the project is built, tested, released or how reports are handled keeps
+      the OpenSSF Best Practices answers true (https://www.bestpractices.dev/projects/17653,
+      passing): update them there too.
 - [ ] Image: non-root uid 10001, read-only root filesystem works, all capabilities dropped.
 
 Report path for others: SECURITY.md (private vulnerability reporting on GitHub).

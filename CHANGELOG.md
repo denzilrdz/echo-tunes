@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The project earned the OpenSSF Best Practices passing badge (README, `SECURITY.md`).
+
 ### Changed
 
 - The built web app (`src/echo_tunes/web/dist`) is no longer committed: CI, the Docker image and
