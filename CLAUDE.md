@@ -95,8 +95,9 @@ events (skill `testing`). `uv run pytest` must pass before every commit; CI also
 
 ## Git rules
 
-- Branch + pull request into `main` (protected: CI must pass, signed commits, linear history).
-  Squash-merge. Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`).
+- Branch + pull request into `main`. The ruleset has no bypass, so nobody can push to `main`
+  directly. CI, CodeQL, signed commits and linear history are required; 0 approvals, so the
+  maintainer (the only account with write access) squash-merges their own PRs. Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`).
 - GPG-signed commits and tags. Never change global git config. Ask before pushing.
 - `gh` may be logged in to a work account: use
   `GH_TOKEN=$(gh auth token --user denzilrdz) gh ...` for this repo.
