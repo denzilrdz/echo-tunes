@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-08
+
 ### Security
 
 - The project earned the OpenSSF Best Practices passing badge (README, `SECURITY.md`).
@@ -16,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   releases build it from `web/` (Node only in a build stage; the image is the same size). The
   wheel and sdist still contain it, so installing them needs no Node. Working from a checkout,
   run `(cd web && npm ci && npm run build)` before `uv run pytest` or `echo-tunes serve`.
+- yt-dlp 2026.12.6 (with yt-dlp-ejs 0.9.0), for YouTube's latest changes.
+- Node 24.22.3 for the web build, and updated web dependencies.
 
 ## [0.6.0] - 2026-11-29
 
@@ -370,7 +374,8 @@ First release.
   `Content-Length` can't be read without limit.
 - CI's secret scan works on pull requests from Dependabot.
 
-[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/denzilrdz/echo-tunes/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/denzilrdz/echo-tunes/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/denzilrdz/echo-tunes/compare/v0.4.0...v0.4.1
