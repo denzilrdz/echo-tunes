@@ -12,7 +12,7 @@ Only the latest release (and `main`) receives security fixes.
 **Please do not open a public issue for security problems.**
 
 - Use GitHub's private reporting: _Security → Report a vulnerability_ on this repository, or
-- email **denzil.rdz@gmail.com** with the subject `echo-tunes security`.
+- email **hi@denzilrodrigues.dev** with the subject `echo-tunes security`.
 
 Include the affected version or commit, how you host it, steps to reproduce and the impact you
 expect. You'll get an acknowledgement within 7 days; a fix or a plan should follow within 30
