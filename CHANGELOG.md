@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-17
+
+### Changed
+
+- yt-dlp 2026.12.12, for YouTube's latest changes.
+- Updated web dependencies.
+
 ## [0.6.1] - 2026-12-08
 
 ### Security
@@ -374,7 +381,8 @@ First release.
   `Content-Length` can't be read without limit.
 - CI's secret scan works on pull requests from Dependabot.
 
-[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/denzilrdz/echo-tunes/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/denzilrdz/echo-tunes/compare/v0.4.1...v0.5.0
