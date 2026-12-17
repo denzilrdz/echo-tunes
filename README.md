@@ -92,16 +92,18 @@ no Amazon password.
 
 ## How it compares
 
-|                               | **echo-tunes**                    | Music Assistant + Alexa provider | Bluetooth from a phone |
-| ----------------------------- | --------------------------------- | -------------------------------- | ---------------------- |
-| Ask Alexa for a song by voice | ✅                                | ❌ (choose songs in its app)     | ❌                     |
-| Needs your Amazon password    | ❌                                | ✅ (and a 2FA secret)            | ❌                     |
-| Needs AWS / Lambda            | ❌                                | ❌                               | ❌                     |
-| Moving parts                  | 1 container (+ your HTTPS tunnel) | Music Assistant + skill service  | A phone nearby         |
-| Status                        | Early release                     | Experimental                     | Works today            |
+|                                | **echo-tunes**                                         | Music Assistant + Alexa provider          | Bluetooth from a phone            |
+| ------------------------------ | ------------------------------------------------------ | ----------------------------------------- | --------------------------------- |
+| **Ask Alexa for any song**     | ✅ *"Alexa, ask my tunes to play …"*                    | Pick songs in its app                     | Pick songs on the phone           |
+| **Pick songs on a screen**     | ✅ Web player, installs on your phone as an app         | ✅ Its own app                            | ✅ Any music app                  |
+| **Your YouTube Music library** | ✅ Liked songs, playlists and mixes (optional sign-in)  | ✅ Through its YouTube Music provider     | ✅ In the YouTube Music app       |
+| **Your phone stays free**      | ✅ The Echo streams from your server                    | ✅ The Echo streams from your server      | Must stay in Bluetooth range      |
+| **Amazon password stays private** | ✅ Never asked for                                  | ⚠️ Needs your email, password and 2FA secret | ✅ Never asked for             |
+| **What you run**               | 1 container + an HTTPS address. No AWS account         | Music Assistant + a skill service + an HTTPS address | Nothing: pair once      |
+| **Status**                     | Early release                                          | Experimental                              | Works today                       |
 
-There are other self-hosted YouTube-to-Alexa projects with more features (web remotes,
-multiple users, podcasts). echo-tunes aims to be **the simple one**: a small codebase you can
+There are other self-hosted YouTube-to-Alexa projects with more features (multiple
+users, podcasts). echo-tunes aims to be **the simple one**: a small codebase you can
 read in an afternoon, set up in about 15 minutes, and then forget about.
 
 ## What you need
