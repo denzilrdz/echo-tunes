@@ -97,12 +97,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.test.outputs.ytdlp }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C deps/yt-dlp
-          git commit -am "chore(deps): update yt-dlp to ${VERSION}"
-          gh auth setup-git
-          git push --force origin deps/yt-dlp
+          # The commit is made through the API, not with git: GitHub signs it, and main
+          # requires verified signatures (a git commit from the bot couldn't be merged).
+          base=$(git rev-parse HEAD)
+          tree=$(jq -n --arg base "$base" --rawfile content uv.lock \
+              '{base_tree: $base, tree: [{path: "uv.lock", mode: "100644", type: "blob", content: $content}]}' \
+            | gh api "repos/${GITHUB_REPOSITORY}/git/trees" --input - --jq .sha)
+          commit=$(jq -n --arg tree "$tree" --arg base "$base" \
+              --arg message "chore(deps): update yt-dlp to ${VERSION}" \
+              '{message: $message, tree: $tree, parents: [$base]}' \
+            | gh api "repos/${GITHUB_REPOSITORY}/git/commits" --input - --jq .sha)
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/deps/yt-dlp" --silent 2>/dev/null; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/deps/yt-dlp" \
+              -f sha="$commit" -F force=true --silent
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref=refs/heads/deps/yt-dlp -f sha="$commit" --silent
+          fi
           if ! gh pr view deps/yt-dlp --json state --jq .state 2>/dev/null | grep -q OPEN; then
             gh pr create --head deps/yt-dlp --title "chore(deps): update yt-dlp to ${VERSION}" \
               --label yt-dlp --label dependencies \

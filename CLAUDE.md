@@ -153,7 +153,8 @@ events (skill `testing`). `uv run pytest` must pass before every commit; CI also
 - **`uv lock --exclude-newer` saves the cutoff in `uv.lock`**, and `uv sync --locked` then
   fails; `yt-dlp.yml` runs a plain `uv lock` after it to drop it. That workflow opens its
   PR with `github.token`, which needs the repo setting "Allow GitHub Actions to create and
-  approve pull requests".
+  approve pull requests". It commits through the API (`git/trees`, `git/commits`), not with
+  `git commit`, so GitHub signs the commit: `main` requires verified signatures.
 - **Screenshots force the theme with `?theme=light|dark`** (and `?shots` for made-up songs);
   `boot.js` moves the page's `?query` out of the address bar before the hash router starts.
 
