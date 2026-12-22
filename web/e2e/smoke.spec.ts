@@ -56,6 +56,24 @@ test("every page of the demo renders under the CSP, without sideways scrolling",
   expect(problems).toEqual([]);
 });
 
+test("the demo banner's links stay clear of the Now Playing panel", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("et.welcomed", "true"));
+  await page.goto(DEMO);
+  for (const name of ["Run your own echo-tunes", "About the project"]) {
+    const link = page.getByRole("link", { name });
+    await expect(link).toBeVisible();
+    // Both ends of every line of the link (it wraps on phones) must be the link itself.
+    const uncovered = await link.evaluate((a) =>
+      [...a.getClientRects()].every((r) =>
+        [r.left + 2, r.right - 2].every((x) =>
+          a.contains(document.elementFromPoint(x, r.top + r.height / 2)),
+        ),
+      ),
+    );
+    expect(uncovered, name).toBe(true);
+  }
+});
+
 test("first run: pick a favourite Echo, queue a song on it, radio with undo, idle Echo", async ({
   page,
 }) => {
