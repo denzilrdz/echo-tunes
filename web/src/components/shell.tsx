@@ -211,9 +211,15 @@ export function AppShell() {
 }
 
 function DemoBanner() {
+  const panel = usePanel((p) => p.open);
   if (shotsMode()) return null;
   return (
-    <div className="relative z-30 bg-accent-soft px-4 pt-[env(safe-area-inset-top)] text-center text-[13px] text-fg lg:pl-[264px]">
+    <div
+      className={cn(
+        "relative z-30 bg-accent-soft px-4 pt-[env(safe-area-inset-top)] text-center text-[13px] text-fg lg:pl-[264px]",
+        panel && "xl:pr-[356px]", // clear of Now Playing, like the page below it
+      )}
+    >
       <p className="py-2">
         Demo with sample data: nothing plays and nothing is sent anywhere.{" "}
         <a
@@ -221,6 +227,13 @@ function DemoBanner() {
           href="https://github.com/denzilrdz/echo-tunes"
         >
           Run your own echo-tunes
+        </a>
+        {" · "}
+        <a
+          className="font-semibold text-accent underline-offset-2 hover:underline"
+          href="https://denzilrodrigues.dev/projects/echo-tunes?ref=gh-echo-tunes"
+        >
+          About the project
         </a>
       </p>
     </div>
