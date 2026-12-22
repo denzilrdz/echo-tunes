@@ -23,7 +23,8 @@ no Amazon password.
 [Monitoring](docs/MONITORING.md) ·
 [How it works](docs/ARCHITECTURE.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) ·
-[Write-up on DEV](https://dev.to/denzilrdz/i-built-a-private-alexa-skill-that-plays-youtube-music-in-one-docker-container-2c4)
+[Write-up on DEV](https://dev.to/denzilrdz/i-built-a-private-alexa-skill-that-plays-youtube-music-in-one-docker-container-2c4) ·
+[Project page](https://denzilrodrigues.dev/projects/echo-tunes?ref=gh-echo-tunes)
 
 </div>
 
