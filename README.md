@@ -22,7 +22,8 @@ no Amazon password.
 [Dashboard](docs/DASHBOARD.md) ·
 [Monitoring](docs/MONITORING.md) ·
 [How it works](docs/ARCHITECTURE.md) ·
-[Troubleshooting](docs/TROUBLESHOOTING.md)
+[Troubleshooting](docs/TROUBLESHOOTING.md) ·
+[Write-up on DEV](https://dev.to/denzilrdz/i-built-a-private-alexa-skill-that-plays-youtube-music-in-one-docker-container-2c4)
 
 </div>
 
@@ -174,6 +175,10 @@ server (or over an SSH tunnel, your LAN or a VPN; never the internet). Set
 install it on your phone. See [docs/DASHBOARD.md](docs/DASHBOARD.md).
 
 ## How it works
+
+For the story behind the design (request verification, the signed audio relay, gapless
+playback and keeping memory flat), read
+[Alexa won't play YouTube Music, so I built a skill that does](https://dev.to/denzilrdz/i-built-a-private-alexa-skill-that-plays-youtube-music-in-one-docker-container-2c4) on DEV.
 
 ```mermaid
 sequenceDiagram
