@@ -301,3 +301,5 @@ YouTube's Terms of Service; you are responsible for how you use it.
 ## License
 
 [MIT](LICENSE)
+
+Built by [Denzil Rodrigues](https://denzilrodrigues.dev/?ref=gh-echo-tunes).
