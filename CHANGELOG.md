@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-26
+
+### Fixed
+
+- Opening a genre in the web player (African, Arabic, Bengali and others) works again: the
+  YouTube Music library failed on genres that list songs next to playlists (ytmusicapi 1.12.5).
+
+### Changed
+
+- Updated web dependencies.
+
 ## [0.6.2] - 2026-12-17
 
 ### Changed
@@ -381,7 +392,8 @@ First release.
   `Content-Length` can't be read without limit.
 - CI's secret scan works on pull requests from Dependabot.
 
-[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/denzilrdz/echo-tunes/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/denzilrdz/echo-tunes/compare/v0.5.0...v0.6.0
