@@ -28,7 +28,7 @@ jobs:
       contents: read # checkout only: the new packages run without any write access
     outputs:
       changed: ${{ steps.lock.outputs.changed }}
-      ytdlp: ${{ steps.lock.outputs.ytdlp }}
+      updates: ${{ steps.lock.outputs.updates }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,7 +49,15 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "ytdlp=$(uv tree --frozen --package yt-dlp --depth 0 | awk '/^yt-dlp/{print $2; exit}')" >> "$GITHUB_OUTPUT"
+            # Name what really changed, e.g. "yt-dlp 2026.12.12, ytmusicapi 1.12.5".
+            version() { awk -v name="name = \"$1\"" '$0 == name {getline; gsub(/"/, "", $3); print $3}'; }
+            updates=""
+            for package in yt-dlp yt-dlp-ejs ytmusicapi; do
+              new=$(version "$package" < uv.lock)
+              old=$(git show HEAD:uv.lock | version "$package")
+              if [ "$new" != "$old" ]; then updates="${updates:+$updates, }$package $new"; fi
+            done
+            echo "updates=${updates:-locked dependencies}" >> "$GITHUB_OUTPUT"
           fi
       # Uploaded before any new code runs: the tests below can't tamper with it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,7 +103,7 @@ jobs:
       - name: Open or refresh the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.test.outputs.ytdlp }}
+          TITLE: "chore(deps): update ${{ needs.test.outputs.updates }}"
         run: |
           # The commit is made through the API, not with git: GitHub signs it, and main
           # requires verified signatures (a git commit from the bot couldn't be merged).
@@ -104,7 +112,7 @@ jobs:
               '{base_tree: $base, tree: [{path: "uv.lock", mode: "100644", type: "blob", content: $content}]}' \
             | gh api "repos/${GITHUB_REPOSITORY}/git/trees" --input - --jq .sha)
           commit=$(jq -n --arg tree "$tree" --arg base "$base" \
-              --arg message "chore(deps): update yt-dlp to ${VERSION}" \
+              --arg message "$TITLE" \
               '{message: $message, tree: $tree, parents: [$base]}' \
             | gh api "repos/${GITHUB_REPOSITORY}/git/commits" --input - --jq .sha)
           if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/deps/yt-dlp" --silent 2>/dev/null; then
@@ -114,8 +122,12 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
               -f ref=refs/heads/deps/yt-dlp -f sha="$commit" --silent
           fi
-          if ! gh pr view deps/yt-dlp --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr create --head deps/yt-dlp --title "chore(deps): update yt-dlp to ${VERSION}" \
+          open=$(gh pr view deps/yt-dlp --json number,state \
+            --jq 'select(.state == "OPEN") | .number' 2>/dev/null || true)
+          if [ -n "$open" ]; then # a refresh can bring other versions: update the title too
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${open}" -f title="$TITLE" --silent
+          else
+            gh pr create --head deps/yt-dlp --title "$TITLE" \
               --label yt-dlp --label dependencies \
               --body "Automated daily update (versions at least a day old). Tests passed in the workflow run. Merge, then tag a release to ship it."
           fi
