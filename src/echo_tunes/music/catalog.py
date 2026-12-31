@@ -287,8 +287,8 @@ class YTMusicCatalog:
     # --- your library (signed in) -----------------------------------------------------------
     async def liked_songs(self) -> Collection:
         self._need_account()
-        data = await self._mine("get_liked_songs", limit=LIBRARY_LIMIT)
-        return Collection("your liked songs", _tracks((data or {}).get("tracks")))
+        data = await self._mine("get_library_songs", limit=LIBRARY_LIMIT)
+        return Collection("your liked songs", _tracks(data))
 
     async def playlist(self, name: str) -> Collection | None:
         self._need_account()

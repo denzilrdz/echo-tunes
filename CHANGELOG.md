@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Liked songs use YouTube Music's library-songs endpoint, avoiding the outdated playlist layout
+  parser used by `get_liked_songs`.
+
 ## [0.6.3] - 2026-12-26
 
 ### Fixed

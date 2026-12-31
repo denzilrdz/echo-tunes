@@ -43,13 +43,24 @@ class FakeYT:
     def get_watch_playlist(self, *a: Any, **k: Any) -> dict[str, Any]:
         return self._answer("get_watch_playlist", {"tracks": [SONG]})  # type: ignore[no-any-return]
 
-    def get_liked_songs(self, *a: Any, **k: Any) -> dict[str, Any]:
-        return self._answer("get_liked_songs", {"tracks": [SONG]})  # type: ignore[no-any-return]
+    def get_library_songs(self, *a: Any, **k: Any) -> list[dict[str, Any]]:
+        return self._answer("get_library_songs", [SONG])  # type: ignore[no-any-return]
 
 
 def make(error: Exception, signed_in: bool = True) -> tuple[YTMusicCatalog, FakeYT, FakeYT]:
     mine, anon = FakeYT(error), FakeYT()
     return YTMusicCatalog(mine, signed_in, anonymous=anon), mine, anon
+
+
+async def test_liked_songs_use_the_library_endpoint() -> None:
+    mine = FakeYT()
+    cat = YTMusicCatalog(mine, True, anonymous=FakeYT())
+    try:
+        liked = await cat.liked_songs()
+        assert [track.video_id for track in liked.tracks] == ["abcdefghijk"]
+        assert mine.calls == ["get_library_songs"]
+    finally:
+        cat.close()
 
 
 async def test_search_and_radio_carry_on_without_a_rejected_account() -> None:
@@ -71,7 +82,7 @@ async def test_personal_features_say_the_sign_in_is_rejected() -> None:
     try:
         with pytest.raises(SignInRejected):
             await cat.liked_songs()
-        assert "get_liked_songs" not in anon.calls  # never someone else's (anonymous) library
+        assert "get_library_songs" not in anon.calls  # never someone else's library
     finally:
         cat.close()
 
