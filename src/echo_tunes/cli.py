@@ -199,7 +199,7 @@ def doctor() -> None:
             search=catalog.search_song,
             resolve=resolve,
             signed_in=catalog.signed_in,
-            library=catalog.liked_songs,
+            library=catalog.check_library,
             diagnose=lambda: account.diagnose(settings.data_dir, client),
         )
     )

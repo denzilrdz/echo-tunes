@@ -8,8 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Liked songs use YouTube Music's library-songs endpoint, avoiding the outdated playlist layout
-  parser used by `get_liked_songs`.
+- Liked songs use YouTube Music's liked-songs endpoint instead of saved library songs. Library
+  checks also probe a named playlist when one exists, and collection loads are capped at 50 songs
+  to avoid timing out while fetching many 25-song pages.
 
 ## [0.6.3] - 2026-12-26
 

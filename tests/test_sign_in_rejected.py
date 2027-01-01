@@ -30,6 +30,7 @@ class FakeYT:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
         self.calls: list[str] = []
+        self.limits: list[int] = []
 
     def _answer(self, name: str, value: Any) -> Any:
         self.calls.append(name)
@@ -43,8 +44,20 @@ class FakeYT:
     def get_watch_playlist(self, *a: Any, **k: Any) -> dict[str, Any]:
         return self._answer("get_watch_playlist", {"tracks": [SONG]})  # type: ignore[no-any-return]
 
-    def get_library_songs(self, *a: Any, **k: Any) -> list[dict[str, Any]]:
-        return self._answer("get_library_songs", [SONG])  # type: ignore[no-any-return]
+    def get_liked_songs(self, limit: int) -> dict[str, Any]:
+        self.limits.append(limit)
+        return self._answer("get_liked_songs", {"tracks": [SONG]})
+
+    def get_library_playlists(self, limit: int) -> list[dict[str, Any]]:
+        return self._answer(
+            "get_library_playlists", [{"playlistId": "PLplaylist", "title": "Playlist"}]
+        )
+
+    def get_playlist(self, playlist_id: str, limit: int) -> dict[str, Any]:
+        self.limits.append(limit)
+        return self._answer(
+            "get_playlist", {"title": "Playlist", "tracks": [SONG]}
+        )  # type: ignore[no-any-return]
 
 
 def make(error: Exception, signed_in: bool = True) -> tuple[YTMusicCatalog, FakeYT, FakeYT]:
@@ -52,13 +65,46 @@ def make(error: Exception, signed_in: bool = True) -> tuple[YTMusicCatalog, Fake
     return YTMusicCatalog(mine, signed_in, anonymous=anon), mine, anon
 
 
-async def test_liked_songs_use_the_library_endpoint() -> None:
+async def test_liked_songs_use_the_liked_songs_endpoint_with_a_bounded_limit() -> None:
     mine = FakeYT()
     cat = YTMusicCatalog(mine, True, anonymous=FakeYT())
     try:
         liked = await cat.liked_songs()
         assert [track.video_id for track in liked.tracks] == ["abcdefghijk"]
-        assert mine.calls == ["get_library_songs"]
+        assert mine.calls == ["get_liked_songs"]
+        assert mine.limits == [catalog.LIBRARY_LIMIT] == [50]
+    finally:
+        cat.close()
+
+
+async def test_named_playlist_load_is_bounded() -> None:
+    mine = FakeYT()
+    cat = YTMusicCatalog(mine, True)
+    try:
+        playlist = await cat.playlist("playlist")
+        assert playlist is not None
+        assert [track.video_id for track in playlist.tracks] == ["abcdefghijk"]
+        assert mine.calls == ["get_library_playlists", "get_playlist"]
+        assert mine.limits == [catalog.LIBRARY_LIMIT] == [50]
+    finally:
+        cat.close()
+
+
+async def test_doctor_checks_a_named_playlist_parser() -> None:
+    class BrokenPlaylist(FakeYT):
+        def get_playlist(self, playlist_id: str, limit: int) -> dict[str, Any]:
+            self.limits.append(limit)
+            self._answer("get_playlist", None)
+            raise KeyError("contents")
+
+    mine = BrokenPlaylist()
+    cat = YTMusicCatalog(mine, True)
+    try:
+        check = await _library(cat.check_library)
+        assert check.status == "fail"
+        assert "KeyError" in check.detail
+        assert mine.calls == ["get_liked_songs", "get_library_playlists", "get_playlist"]
+        assert mine.limits == [catalog.LIBRARY_LIMIT, 1]
     finally:
         cat.close()
 
@@ -82,7 +128,7 @@ async def test_personal_features_say_the_sign_in_is_rejected() -> None:
     try:
         with pytest.raises(SignInRejected):
             await cat.liked_songs()
-        assert "get_library_songs" not in anon.calls  # never someone else's library
+        assert "get_liked_songs" not in anon.calls  # never someone else's likes
     finally:
         cat.close()
 
