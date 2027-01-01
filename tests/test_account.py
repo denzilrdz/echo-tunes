@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
+from ytmusicapi.exceptions import YTMusicServerError
 
 from echo_tunes.music import account
 from echo_tunes.music.catalog import best_match
@@ -83,6 +85,27 @@ def test_device_login_errors(tmp_path: Path, error: str, message: str) -> None:
 def test_browser_login_needs_cookies(tmp_path: Path) -> None:
     with pytest.raises(account.LoginError, match="cookie"):
         account.login_browser(tmp_path, "user-agent: x\n")
+
+
+def test_timeout_session_reports_non_json_youtube_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = requests.Response()
+    response.status_code = 400
+    response.reason = "Bad Request"
+    response.headers["Content-Type"] = "text/html; charset=UTF-8"
+    response._content = b"<html>bad request</html>"
+
+    def request(self: requests.Session, method: str, url: str, **kwargs: Any) -> requests.Response:
+        return response
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    session = account.timeout_session()
+    try:
+        with pytest.raises(YTMusicServerError, match="HTTP 400.*non-JSON response"):
+            session.post("https://music.youtube.com/youtubei/v1/search")
+    finally:
+        session.close()
 
 
 def test_logout_keeps_the_client_unless_asked(tmp_path: Path) -> None:

@@ -215,6 +215,43 @@ def _tracks(items: list[dict[str, Any]] | None) -> list[Track]:
     return [t for t in map(_track, items or []) if t]
 
 
+def _liked_song_items(client: Any, limit: int) -> list[dict[str, Any]]:
+    """Read liked songs from either YouTube Music playlist layout."""
+    from ytmusicapi.continuations import get_continuations_2025
+    from ytmusicapi.navigation import SECTION_LIST_ITEM, SINGLE_COLUMN_TAB, TWO_COLUMN_RENDERER, nav
+    from ytmusicapi.parsers.playlists import parse_playlist_items
+
+    endpoint = "browse"
+    response = client._send_request(endpoint, {"browseId": "VLLM"})
+    paths = (
+        [
+            *TWO_COLUMN_RENDERER,
+            "secondaryContents",
+            *SECTION_LIST_ITEM,
+            "musicPlaylistShelfRenderer",
+        ],
+        [*SINGLE_COLUMN_TAB, *SECTION_LIST_ITEM, "musicPlaylistShelfRenderer"],
+    )
+    shelf = None
+    for path in paths:
+        shelf = nav(response, path, True)
+        if shelf is not None:
+            break
+    if shelf is None:
+        raise ValueError("YouTube Music liked songs response has no playlist shelf")
+
+    contents = shelf.get("contents") or []
+    tracks = parse_playlist_items(contents)
+    if contents and len(tracks) < limit:
+        def request(body: dict[str, Any]) -> Any:
+            return client._send_request(endpoint, body)
+
+        tracks.extend(
+            get_continuations_2025(shelf, limit - len(tracks), request, parse_playlist_items)
+        )
+    return cast(list[dict[str, Any]], tracks[:limit])
+
+
 def normalise(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
 
@@ -287,8 +324,16 @@ class YTMusicCatalog:
     # --- your library (signed in) -----------------------------------------------------------
     async def liked_songs(self) -> Collection:
         self._need_account()
-        data = await self._mine("get_liked_songs", limit=LIBRARY_LIMIT)
-        return Collection("your liked songs", _tracks((data or {}).get("tracks")))
+        items = await self._mine_callable(_liked_song_items, self._yt, LIBRARY_LIMIT)
+        return Collection("your liked songs", _tracks(items))
+
+    async def check_library(self) -> Collection:
+        """Check liked songs and, when available, one named playlist for doctor."""
+        liked = await self.liked_songs()
+        playlists = await self._mine("get_library_playlists", limit=1)
+        if playlists:
+            await self._mine("get_playlist", playlists[0]["playlistId"], limit=1)
+        return liked
 
     async def playlist(self, name: str) -> Collection | None:
         self._need_account()
@@ -480,8 +525,13 @@ class YTMusicCatalog:
 
     async def _mine(self, method: str, *args: Any, **kwargs: Any) -> Any:
         """Your library, likes, mixes and history: only with the account."""
+        return await self._mine_callable(getattr(self._yt, method), *args, **kwargs)
+
+    async def _mine_callable(
+        self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any
+    ) -> Any:
         try:
-            return await self._run(self._yt, CALL_TIMEOUT, method, *args, **kwargs)
+            return await self._run_callable(CALL_TIMEOUT, fn, *args, **kwargs)
         except Exception as exc:
             if not (self._signed_in and _rejected(exc)):
                 raise
@@ -504,8 +554,12 @@ class YTMusicCatalog:
     ) -> Any:
         """``client.method(*args, **kwargs)`` in the pool, within ``seconds`` (positional-only:
         ytmusicapi methods take keywords such as ``limit``)."""
+        return await self._run_callable(seconds, getattr(client, method), *args, **kwargs)
+
+    async def _run_callable(
+        self, seconds: float, fn: Callable[..., Any], /, *args: Any, **kwargs: Any
+    ) -> Any:
         loop = asyncio.get_running_loop()
-        fn = getattr(client, method)
         async with asyncio.timeout(seconds):
             return await loop.run_in_executor(self._pool, lambda: fn(*args, **kwargs))
 

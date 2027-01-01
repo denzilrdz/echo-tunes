@@ -30,6 +30,25 @@ class FakeYT:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
         self.calls: list[str] = []
+        self.limits: list[int] = []
+        self.requests: list[tuple[str, dict[str, Any]]] = []
+        self.response: dict[str, Any] = {
+            "contents": {
+                "singleColumnBrowseResultsRenderer": {
+                    "tabs": [
+                        {
+                            "tabRenderer": {
+                                "content": {
+                                    "sectionListRenderer": {
+                                        "contents": [{"musicPlaylistShelfRenderer": {}}]
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
 
     def _answer(self, name: str, value: Any) -> Any:
         self.calls.append(name)
@@ -43,13 +62,82 @@ class FakeYT:
     def get_watch_playlist(self, *a: Any, **k: Any) -> dict[str, Any]:
         return self._answer("get_watch_playlist", {"tracks": [SONG]})  # type: ignore[no-any-return]
 
-    def get_liked_songs(self, *a: Any, **k: Any) -> dict[str, Any]:
-        return self._answer("get_liked_songs", {"tracks": [SONG]})  # type: ignore[no-any-return]
+    def _send_request(self, endpoint: str, body: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append("browse")
+        self.requests.append((endpoint, body))
+        if self.error is not None:
+            raise self.error
+        return self.response
+
+    def get_library_playlists(self, limit: int) -> list[dict[str, Any]]:
+        return self._answer(
+            "get_library_playlists", [{"playlistId": "PLplaylist", "title": "Playlist"}]
+        )
+
+    def get_playlist(self, playlist_id: str, limit: int) -> dict[str, Any]:
+        self.limits.append(limit)
+        return self._answer(
+            "get_playlist", {"title": "Playlist", "tracks": [SONG]}
+        )  # type: ignore[no-any-return]
 
 
 def make(error: Exception, signed_in: bool = True) -> tuple[YTMusicCatalog, FakeYT, FakeYT]:
     mine, anon = FakeYT(error), FakeYT()
     return YTMusicCatalog(mine, signed_in, anonymous=anon), mine, anon
+
+
+async def test_liked_songs_handle_single_column_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ytmusicapi.parsers import playlists
+
+    monkeypatch.setattr(
+        playlists, "parse_playlist_items", lambda items: [SONG] * 60 if items else []
+    )
+    mine = FakeYT()
+    shelf = mine.response["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0][
+        "tabRenderer"
+    ]["content"]["sectionListRenderer"]["contents"][0]["musicPlaylistShelfRenderer"]
+    shelf["contents"] = [{"song": 1}]
+    cat = YTMusicCatalog(mine, True, anonymous=FakeYT())
+    try:
+        liked = await cat.liked_songs()
+        assert len(liked.tracks) == catalog.LIBRARY_LIMIT == 50
+        assert all(track.video_id == "abcdefghijk" for track in liked.tracks)
+        assert mine.calls == ["browse"]
+        assert mine.requests == [("browse", {"browseId": "VLLM"})]
+    finally:
+        cat.close()
+
+
+async def test_named_playlist_load_is_bounded() -> None:
+    mine = FakeYT()
+    cat = YTMusicCatalog(mine, True)
+    try:
+        playlist = await cat.playlist("playlist")
+        assert playlist is not None
+        assert [track.video_id for track in playlist.tracks] == ["abcdefghijk"]
+        assert mine.calls == ["get_library_playlists", "get_playlist"]
+        assert mine.limits == [catalog.LIBRARY_LIMIT] == [50]
+    finally:
+        cat.close()
+
+
+async def test_doctor_checks_a_named_playlist_parser() -> None:
+    class BrokenPlaylist(FakeYT):
+        def get_playlist(self, playlist_id: str, limit: int) -> dict[str, Any]:
+            self.limits.append(limit)
+            self._answer("get_playlist", None)
+            raise KeyError("contents")
+
+    mine = BrokenPlaylist()
+    cat = YTMusicCatalog(mine, True)
+    try:
+        check = await _library(cat.check_library)
+        assert check.status == "fail"
+        assert "KeyError" in check.detail
+        assert mine.calls == ["browse", "get_library_playlists", "get_playlist"]
+        assert mine.limits == [1]
+    finally:
+        cat.close()
 
 
 async def test_search_and_radio_carry_on_without_a_rejected_account() -> None:
@@ -71,7 +159,7 @@ async def test_personal_features_say_the_sign_in_is_rejected() -> None:
     try:
         with pytest.raises(SignInRejected):
             await cat.liked_songs()
-        assert "get_liked_songs" not in anon.calls  # never someone else's (anonymous) library
+        assert "browse" not in anon.calls  # never someone else's likes
     finally:
         cat.close()
 

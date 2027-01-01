@@ -202,7 +202,7 @@ async def _setup_checks(
         signed_in=catalog.signed_in,
         last_alexa=METRICS.last_alexa_at,
         password_set=bool(password),
-        library=catalog.liked_songs,
+        library=catalog.check_library,
         diagnose=lambda: account.diagnose(settings.data_dir, oauth_client),
     )
     return summary(checks)
