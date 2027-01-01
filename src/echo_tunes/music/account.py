@@ -40,7 +40,17 @@ def timeout_session(seconds: float = 8.0) -> Any:
     class TimeoutSession(requests.Session):
         def request(self, *args: Any, **kwargs: Any) -> Any:
             kwargs.setdefault("timeout", seconds)
-            return super().request(*args, **kwargs)
+            response = super().request(*args, **kwargs)
+            method = args[0] if args else kwargs.get("method", "")
+            content_type = response.headers.get("Content-Type", "")
+            if str(method).upper() == "POST" and "json" not in content_type.lower():
+                from ytmusicapi.exceptions import YTMusicServerError
+
+                raise YTMusicServerError(
+                    f"Server returned HTTP {response.status_code}: {response.reason}. "
+                    "YouTube Music returned a non-JSON response."
+                )
+            return response
 
     return TimeoutSession()
 
